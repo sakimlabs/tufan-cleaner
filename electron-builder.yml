@@ -33,20 +33,18 @@ linux:
     - deb
   category: Utility
   maintainer: Md. Sakim <sakimlabs@gmail.com>
-
-appImage:
-  artifactName: Tufan.Cleaner-linux-x86_64.${ext}
-
-deb:
-  packageName: tufan-cleaner
-  artifactName: Tufan.Cleaner_amd64.${ext}
-  depends:
-    - libgtk-3-0
-    - libnotify4
-    - libnss3
-    - libxss1
-    - libxtst6
-    - xdg-utils
-    - libatspi2.0-0
-    - libuuid1
-    - libsecret-1.0
+  appImage:
+    artifactName: Tufan.Cleaner-linux-x86_64.${ext}
+  deb:
+    packageName: tufan-cleaner
+    artifactName: Tufan.Cleaner_amd64.${ext}
+    depends:
+      - libgtk-3-0
+      - libnotify4
+      - libnss3
+      - libxss1
+      - libxtst6
+      - xdg-utils
+      - libatspi2.0-0
+      - libuuid1
+      - libsecret-1.0

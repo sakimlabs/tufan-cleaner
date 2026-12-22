@@ -28,17 +28,14 @@ jobs:
           - os: windows-latest
             script: dist:win
             artifact: tufan-cleaner-windows
-            targets: [setup.exe, portable.exe]
           # macOS builds
           - os: macos-latest
             script: dist:mac
             artifact: tufan-cleaner-macos
-            targets: [dmg, zip]
           # Linux builds
           - os: ubuntu-latest
             script: dist:deb
             artifact: tufan-cleaner-linux
-            targets: [deb]
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -70,28 +67,45 @@ jobs:
       # Generate SHA256 checksums
       - name: Generate checksums
         run: |
-          find release/ -type f -name "*.exe" -o -name "*.dmg" -o -name "*.zip" -o -name "*.deb" | xargs sha256sum > checksums.txt
+          find release/ -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.zip" -o -name "*.deb" \) -exec sha256sum {} \; > checksums.txt
           echo "Checksums generated"
         shell: bash
-        if: matrix.os == 'windows-latest' || matrix.os == 'ubuntu-latest'
 
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
           if-no-files-found: error
           path: |
-            release/*.exe
-            release/*.dmg
-            release/*.zip
-            release/*.deb
-            checksums.txt
+            release/*
           retention-days: 30
+
+  # Validate package contents (Linux only)
+  validate-deb:
+    name: Validate .deb Package
+    needs: build
+    runs-on: ubuntu-latest
+    if: always() && needs.build.result == 'success'
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tufan-cleaner-linux
+          path: artifacts
+
+      - name: Check deb file exists
+        run: |
+          if ls artifacts/*.deb 1> /dev/null 2>&1; then
+            echo "✓ .deb package found"
+            ls -la artifacts/*.deb
+          else
+            echo "✗ No .deb package found"
+            exit 1
+          fi
 
   release:
     name: GitHub Release
-    needs: build
+    needs: [build, validate-deb]
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     permissions:
       contents: write
       id-token: write  # for potential future signing
@@ -118,25 +132,3 @@ jobs:
             artifacts/checksums.txt
           generate_release_notes: true
           verify_signatures: true
-
-  # Validate package contents (Linux only)
-  validate-deb:
-    name: Validate .deb Package
-    needs: build
-    if: matrix.os == 'ubuntu-latest'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: tufan-cleaner-linux
-          path: artifacts
-
-      - name: Check deb file exists
-        run: |
-          if ls artifacts/*.deb 1> /dev/null 2>&1; then
-            echo "✓ .deb package found"
-            ls -la artifacts/*.deb
-          else
-            echo "✗ No .deb package found"
-            exit 1
-          fi

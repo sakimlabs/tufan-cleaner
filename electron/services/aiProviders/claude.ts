@@ -34,7 +34,7 @@ function friendlyError(err: unknown): Error {
   if (err instanceof Anthropic.BadRequestError) return new Error('Claude could not process this request. Try a shorter question.');
   if (err instanceof Anthropic.InternalServerError) return new Error('Claude is having trouble right now. Please try again shortly.');
   if (err instanceof Anthropic.APIError) return new Error(`Claude returned an error${err.status ? ` (${err.status})` : ''}. Please try again.`);
-  if (err instanceof Anthropic.AnthropicError) return new Error('Claude sent an answer Cleanly could not read. Please try again.');
+  if (err instanceof Anthropic.AnthropicError) return new Error('Claude sent an answer Tufan Cleaner could not read. Please try again.');
   return err instanceof Error ? err : new Error('Something went wrong talking to Claude.');
 }
 
@@ -62,7 +62,7 @@ export async function askClaude(req: ProviderRequest): Promise<unknown> {
     throw new Error('The answer got cut off. Try a narrower question.');
   }
   if (!response.parsed_output) {
-    throw new Error('Claude sent an answer Cleanly could not read. Please try again.');
+    throw new Error('Claude sent an answer Tufan Cleaner could not read. Please try again.');
   }
   return response.parsed_output;
 }

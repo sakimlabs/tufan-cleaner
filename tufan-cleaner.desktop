@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Tufan Cleaner
+Comment=Clean and manage your Linux system
+Exec=tufan-cleaner
+Icon=tufan-cleaner
+Terminal=false
+Type=Application
+Categories=System;Utility;
+StartupNotify=true

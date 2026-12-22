@@ -228,7 +228,7 @@ export default function Protection() {
               ))}
             </ul>
             <p>
-              Cleanly does not replace your antivirus. It checks that the protection built into your system is switched on and up to date,
+              Tufan Cleaner does not replace your antivirus. It checks that the protection built into your system is switched on and up to date,
               and tells you plainly when something is off.
             </p>
             <button type="button" className="btn" onClick={() => void load()} disabled={loading}>

@@ -174,8 +174,8 @@ export interface FeedbackResult {
   message: string;
 }
 
-/** The API the preload script exposes as window.cleanly. Every method is an IPC round trip. */
-export interface CleanlyApi {
+/** The API the preload script exposes as window.tufanCleaner. Every method is an IPC round trip. */
+export interface TufanCleanerApi {
   system(): Promise<SystemInfo>;
   disk(): Promise<DiskInfo>;
   /** every fixed local drive (C:, D: …), system drive first */
@@ -212,8 +212,8 @@ export const API_METHODS = [
   'system', 'disk', 'disks', 'fileIcons', 'scanJunk', 'cleanJunk', 'scanSpaces', 'scanLargeFiles', 'scanDuplicates', 'trashPaths',
   'revealPath', 'startupItems', 'setStartupItem', 'installedApps', 'uninstallApp', 'protection', 'getSettings',
   'setSettings', 'setApiKey', 'askAi', 'tipsProfile', 'startTip', 'sendFeedback', 'openExternal',
-] as const satisfies readonly Exclude<keyof CleanlyApi, 'onProgress'>[];
+] as const satisfies readonly Exclude<keyof TufanCleanerApi, 'onProgress'>[];
 
 export type ApiMethod = (typeof API_METHODS)[number];
-export const PROGRESS_CHANNEL = 'cleanly:progress';
-export const channelFor = (m: ApiMethod) => `cleanly:${m}`;
+export const PROGRESS_CHANNEL = 'tufan-cleaner:progress';
+export const channelFor = (m: ApiMethod) => `tufan-cleaner:${m}`;

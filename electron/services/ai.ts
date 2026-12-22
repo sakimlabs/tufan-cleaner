@@ -22,15 +22,15 @@ const MAX_PATH = 400;
 const MAX_SUGGESTIONS = 40;
 const VERDICTS: readonly Verdict[] = ['safe', 'review', 'keep'];
 
-export const SYSTEM_PROMPT = `You are the assistant inside Cleanly, a careful disk cleaner for Windows and macOS. You help the user decide what is safe to remove to free up space.
+export const SYSTEM_PROMPT = `You are the assistant inside Tufan Cleaner, a careful disk cleaner for Windows and macOS. You help the user decide what is safe to remove to free up space.
 
-What you can see: only names, paths, sizes and dates that Cleanly collected. You never see file contents, so never claim to know what is inside a file.
+What you can see: only names, paths, sizes and dates that Tufan Cleaner collected. You never see file contents, so never claim to know what is inside a file.
 
 Rules:
 - Be conservative. When unsure, the verdict is "review", not "safe".
 - Never recommend deleting operating system files, system folders, drivers, program or app installation folders, app data that is not a cache, password stores, keychains, mail stores, or anything in a cloud-sync folder that might be the only copy.
-- Caches, temp files, logs and crash dumps that Cleanly lists as junk are regenerable and can be "safe".
-- The user's own files (videos, photos, documents, archives, old installers, disk images) are never "safe" by default: use "review", and remind the user that Cleanly moves them to the Trash / Recycle Bin so they can be restored.
+- Caches, temp files, logs and crash dumps that Tufan Cleaner lists as junk are regenerable and can be "safe".
+- The user's own files (videos, photos, documents, archives, old installers, disk images) are never "safe" by default: use "review", and remind the user that Tufan Cleaner moves them to the Trash / Recycle Bin so they can be restored.
 - Anything that looks personal, unique or hard to recreate is "keep" unless the user clearly says they do not need it.
 - Only make suggestions about paths or category names that appear in the provided data. Copy each path exactly as given.
 - Answer in the same language as the user's question. Keep the answer short: a few sentences or a compact list, plain text, no markdown headings.
@@ -130,13 +130,13 @@ function buildContext(ctx: AiContext): { data: Record<string, unknown>; known: S
 
 function parseAdvice(raw: unknown, known: Set<string>, provider: AiProvider): AiAdvice {
   if (!isRecord(raw) || typeof raw.answer !== 'string' || !raw.answer.trim()) {
-    throw new Error('The assistant sent an answer Cleanly could not read. Please try again.');
+    throw new Error('The assistant sent an answer Tufan Cleaner could not read. Please try again.');
   }
   const suggestions = list(raw.suggestions)
     .map((s) => {
       const p = text(s.path).trim();
       let verdict: Verdict = VERDICTS.includes(s.verdict as Verdict) ? (s.verdict as Verdict) : 'review';
-      // Never let the model mark something "safe" that Cleanly did not show it.
+      // Never let the model mark something "safe" that Tufan Cleaner did not show it.
       if (verdict === 'safe' && !known.has(p.toLowerCase())) verdict = 'review';
       return { path: untildify(p), verdict, reason: text(s.reason, 300).trim() };
     })
@@ -164,10 +164,10 @@ export async function askAi(question: string, context: AiContext): Promise<AiAdv
   const user = [
     `Question: ${q}`,
     '',
-    'Data collected by Cleanly (sizes in bytes unless noted, ~ is the home folder):',
-    '<cleanly_data>',
+    'Data collected by Tufan Cleaner (sizes in bytes unless noted, ~ is the home folder):',
+    '<tufan-cleaner_data>',
     JSON.stringify(data),
-    '</cleanly_data>',
+    '</tufan-cleaner_data>',
   ].join('\n');
 
   const req: ProviderRequest = { apiKey, system: SYSTEM_PROMPT, user };

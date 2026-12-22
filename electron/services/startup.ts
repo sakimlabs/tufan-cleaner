@@ -280,7 +280,7 @@ async function runElevated(file: string, args: string[]): Promise<'done' | 'canc
 async function setWindows(id: string, enabled: boolean): Promise<void> {
   if (winTargets.size === 0) await listWindows();
   const target = winTargets.get(id);
-  if (!target) throw new Error('This item cannot be changed from Cleanly');
+  if (!target) throw new Error('This item cannot be changed from Tufan Cleaner');
   // Same 12-byte value Task Manager writes; deleting it would also mean "enabled".
   const data = (enabled ? '02' : '03') + '0'.repeat(22);
   const args = ['add', target.approvedKey, '/v', target.valueName, '/t', 'REG_BINARY', '/d', data, '/f', ...REG_VIEW];
@@ -410,7 +410,7 @@ const appleScriptString = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"
 async function setMac(id: string, enabled: boolean): Promise<void> {
   if (macTargets.size === 0) await listMac();
   const target = macTargets.get(id);
-  if (!target) throw new Error('This item cannot be changed from Cleanly');
+  if (!target) throw new Error('This item cannot be changed from Tufan Cleaner');
   // LaunchAgents (also the all-users ones) run in each user's GUI domain, not in "system".
   const domain = `gui/${uid()}`;
   const service = `${domain}/${target.label}`;
@@ -422,7 +422,7 @@ async function setMac(id: string, enabled: boolean): Promise<void> {
   }
   if (!target.elevated) throw new Error('macOS did not allow this change');
   if (!SAFE_LABEL.test(target.label) || !SAFE_PLIST.test(path.basename(target.plist))) {
-    throw new Error('This item cannot be changed from Cleanly');
+    throw new Error('This item cannot be changed from Tufan Cleaner');
   }
   const cmd = enabled
     ? `/bin/launchctl enable ${shQuote(service)} && (/bin/launchctl bootstrap ${shQuote(domain)} ${shQuote(target.plist)} || true)`

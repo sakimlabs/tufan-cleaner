@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 // The packaged app loads the renderer from file://, so the production build gets a strict CSP.
 // The dev server keeps it off because React refresh injects inline scripts.
 const csp: Plugin = {
-  name: 'cleanly-csp',
+  name: 'tufan-cleaner-csp',
   apply: 'build',
   transformIndexHtml(html) {
     const policy = [

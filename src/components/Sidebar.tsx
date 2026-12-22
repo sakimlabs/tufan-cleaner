@@ -47,7 +47,7 @@ export function Sidebar() {
       <div className="nav-drag" aria-hidden="true" />
       <div className="brand">
         <BrandMark />
-        <span className="brand-name">cleanly</span>
+        <span className="brand-name">tufan-cleaner</span>
       </div>
       {MAIN.map(item)}
       <div className="nav-label">FILES</div>
@@ -88,7 +88,7 @@ export function Sidebar() {
           <div className="disk-note">{note}</div>
         </div>
         <div className="nav-mini">
-          <button type="button" className={`nav-item${screen === 'support' ? ' on' : ''}`} onClick={() => go('support')} title="Support Cleanly">
+          <button type="button" className={`nav-item${screen === 'support' ? ' on' : ''}`} onClick={() => go('support')} title="Support Tufan Cleaner">
             <Icon name="heart" />
             Tip
           </button>

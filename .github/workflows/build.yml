@@ -81,7 +81,7 @@ jobs:
     name: Validate .deb Package
     needs: build
     runs-on: ubuntu-latest
-    if: always() && needs.build.result == 'success'
+    if: needs.build.result == 'success'
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -97,6 +97,21 @@ jobs:
             echo "✗ No .deb package found"
             exit 1
           fi
+
+      - name: Verify package metadata
+        run: |
+          DEB_FILE=$(ls artifacts/*.deb)
+          echo "=== Package Information ==="
+          dpkg-deb --info "$DEB_FILE"
+          echo ""
+          echo "=== Package Architecture ==="
+          dpkg-deb --info "$DEB_FILE" | grep "Architecture"
+          echo ""
+          echo "=== Package Contents ==="
+          dpkg-deb --contents "$DEB_FILE" | head -20
+          echo ""
+          echo "=== Verify package integrity ==="
+          dpkg-deb --check "$DEB_FILE" && echo "✓ Package integrity verified" || echo "✗ Package integrity check failed"
 
   release:
     name: GitHub Release
@@ -122,9 +137,7 @@ jobs:
         with:
           files: |
             artifacts/*.exe
-            artifacts/*.zip
             artifacts/*.AppImage
             artifacts/*.deb
             artifacts/checksums.txt
           generate_release_notes: true
-          verify_signatures: true

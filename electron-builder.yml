@@ -17,15 +17,15 @@ win:
   target:
     - nsis
     - portable
-nsis:
-  oneClick: false
-  perMachine: false
-  allowToChangeInstallationDirectory: true
-  createDesktopShortcut: true
-  shortcutName: Tufan Cleaner
-  artifactName: ${productName}-setup.${ext}
+  nsis:
+    oneClick: false
+    perMachine: false
+    allowToChangeInstallationDirectory: true
+    createDesktopShortcut: true
+    shortcutName: Tufan Cleaner
+    artifactName: Tufan.Cleaner-setup.${ext}
 portable:
-  artifactName: ${productName}-portable.${ext}
+  artifactName: Tufan.Cleaner-portable.${ext}
 
 linux:
   icon: build/icon.png
@@ -35,9 +35,12 @@ linux:
   category: Utility
   maintainer: Md. Sakim <sakimlabs@gmail.com>
 
+appImage:
+  artifactName: Tufan.Cleaner-linux-x86_64.${ext}
+
 deb:
   packageName: tufan-cleaner
-  artifactName: ${productName}_${arch}.${ext}
+  artifactName: Tufan.Cleaner_amd64.${ext}
   depends:
     - libgtk-3-0
     - libnotify4

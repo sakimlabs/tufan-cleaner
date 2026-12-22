@@ -9,7 +9,6 @@ files:
   - dist-electron/**
   - package.json
 asar: true
-artifactName: ${productName}-${os}-${arch}.${ext}
 publish: null
 
 win:

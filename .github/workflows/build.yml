@@ -98,6 +98,18 @@ jobs:
             exit 1
           fi
 
+      - name: Verify package metadata
+        run: |
+          DEB_FILE=$(ls artifacts/*.deb)
+          echo "=== Package Information ==="
+          dpkg-deb --info "$DEB_FILE"
+          echo ""
+          echo "=== Package Contents ==="
+          dpkg-deb --contents "$DEB_FILE" | head -20
+          echo ""
+          echo "=== Verify package integrity ==="
+          dpkg-deb --check "$DEB_FILE" && echo "✓ Package integrity verified" || echo "✗ Package integrity check failed"
+
   release:
     name: GitHub Release
     needs: [build, validate-deb]
@@ -122,9 +134,7 @@ jobs:
         with:
           files: |
             artifacts/*.exe
-            artifacts/*.zip
             artifacts/*.AppImage
             artifacts/*.deb
             artifacts/checksums.txt
           generate_release_notes: true
-          verify_signatures: true

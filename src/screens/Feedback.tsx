@@ -14,9 +14,9 @@ const MAX_LEN = 2000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RATING_LABELS = ['Not great', 'Could be better', 'It is okay', 'Pretty good', 'Love it'];
 const PLACEHOLDERS: Record<Kind, string> = {
-  idea: 'What would make Cleanly better for you?',
+  idea: 'What would make Tufan Cleaner better for you?',
   bug: 'What happened, and what did you expect instead?',
-  love: 'What do you like about Cleanly?',
+  love: 'What do you like about Tufan Cleaner?',
 };
 const DONE_TITLES: Record<FeedbackResult['via'], string> = {
   endpoint: 'Sent — thank you!',
@@ -150,7 +150,7 @@ export default function Feedback() {
 
   const sysLines: [string, string][] = system
     ? [
-        ['app', `Cleanly ${system.appVersion}`],
+        ['app', `Tufan Cleaner ${system.appVersion}`],
         ['os', system.osVersion],
         ['platform', `${system.platform} / ${system.arch}`],
       ]
@@ -196,7 +196,7 @@ export default function Feedback() {
             </div>
 
             <div className="sp-section">
-              <b style={{ fontSize: 14, fontWeight: 600 }}>How is Cleanly working for you?</b>
+              <b style={{ fontSize: 14, fontWeight: 600 }}>How is Tufan Cleaner working for you?</b>
               <StarRating value={rating} onChange={setRating} />
             </div>
 
@@ -287,7 +287,7 @@ export default function Feedback() {
             READ BY A HUMAN
           </span>
           <h3>Your words shape the next update</h3>
-          <p>Cleanly is built independently. Short notes are welcome, and bug reports with steps are gold.</p>
+          <p>Tufan Cleaner is built independently. Short notes are welcome, and bug reports with steps are gold.</p>
           <ul>
             <li>
               <Icon name="lock" />

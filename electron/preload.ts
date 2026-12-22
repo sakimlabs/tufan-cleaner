@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import { API_METHODS, channelFor, PROGRESS_CHANNEL, type CleanlyApi, type ScanProgress } from '../shared/types';
+import { API_METHODS, channelFor, PROGRESS_CHANNEL, type TufanCleanerApi, type ScanProgress } from '../shared/types';
 
 // Electron wraps main-process errors as "Error invoking remote method 'x': Error: msg"; the UI shows msg alone.
 const cleanMessage = (e: unknown) =>
@@ -23,4 +23,4 @@ api.onProgress = (cb: (p: ScanProgress) => void) => {
   };
 };
 
-contextBridge.exposeInMainWorld('cleanly', api as unknown as CleanlyApi);
+contextBridge.exposeInMainWorld('tufanCleaner', api as unknown as TufanCleanerApi);

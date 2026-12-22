@@ -40,7 +40,7 @@ function validate(payload: FeedbackPayload): CleanFeedback {
 }
 
 function systemLines(sys: SystemInfo): string {
-  return [`App: Cleanly ${sys.appVersion}`, `OS: ${sys.platform} ${sys.osVersion}`, `Arch: ${sys.arch}`].join('\n');
+  return [`App: Tufan Cleaner ${sys.appVersion}`, `OS: ${sys.platform} ${sys.osVersion}`, `Arch: ${sys.arch}`].join('\n');
 }
 
 /** The home directory reveals the user's account name, so it never leaves the machine. */
@@ -60,7 +60,7 @@ async function viaEndpoint(fb: CleanFeedback, sys: SystemInfo): Promise<Feedback
         rating: fb.rating,
         email: fb.email ?? null,
         system: fb.includeSystemInfo ? publicSystem(sys) : null,
-        app: 'cleanly',
+        app: 'tufan-cleaner',
         version: app.getVersion(),
       }),
       signal: AbortSignal.timeout(15_000),
@@ -73,7 +73,7 @@ async function viaEndpoint(fb: CleanFeedback, sys: SystemInfo): Promise<Feedback
     const msg = typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string' ? body.error : null;
     throw new Error(msg ?? `Could not send feedback (${res.status}). Please try again later.`);
   }
-  return { ok: true, via: 'endpoint', message: 'Sent. Thanks for helping make Cleanly better!' };
+  return { ok: true, via: 'endpoint', message: 'Sent. Thanks for helping make Tufan Cleaner better!' };
 }
 
 async function viaEmail(fb: CleanFeedback, sys: SystemInfo): Promise<FeedbackResult> {
@@ -82,7 +82,7 @@ async function viaEmail(fb: CleanFeedback, sys: SystemInfo): Promise<FeedbackRes
   if (fb.includeSystemInfo) parts.push(systemLines(sys));
   let body = parts.join('\n\n');
   if (body.length > MAILTO_BODY_MAX) body = `${body.slice(0, MAILTO_BODY_MAX)}...`;
-  const subject = `Cleanly feedback: ${fb.kind}`;
+  const subject = `Tufan Cleaner feedback: ${fb.kind}`;
   const url = `mailto:${encodeURIComponent(FEEDBACK_EMAIL)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   try {
     await shell.openExternal(url);
@@ -98,7 +98,7 @@ async function saveLocally(fb: CleanFeedback, sys: SystemInfo): Promise<Feedback
   const record = {
     ...fb,
     system: fb.includeSystemInfo ? publicSystem(sys) : null,
-    app: 'cleanly',
+    app: 'tufan-cleaner',
     version: app.getVersion(),
     createdAt: Date.now(),
   };

@@ -154,7 +154,7 @@ export default function Settings() {
 
   return (
     <div className="screen">
-      <ScreenHead title="Settings" sub="Make Cleanly feel like yours. Changes save right away." />
+      <ScreenHead title="Settings" sub="Make Tufan Cleaner feel like yours. Changes save right away." />
 
       <div className="sy-settings sy-stagger">
         <section className="card-w panel">
@@ -270,7 +270,7 @@ export default function Settings() {
           <div className="sy-about">
             <BrandMark size={44} />
             <div className="grow">
-              <h3>cleanly</h3>
+              <h3>tufan-cleaner</h3>
               <p className="mono">
                 {system ? `Version ${system.appVersion} · ${osLabel(system.platform, system.osVersion)} · ${system.arch}` : 'Reading version'}
               </p>

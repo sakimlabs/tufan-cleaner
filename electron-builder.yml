@@ -1,6 +1,6 @@
-appId: app.cleanly.desktop
-productName: Cleanly
-copyright: Copyright © 2026 Cleanly
+appId: app.tufan-cleaner.desktop
+productName: Tufan Cleaner
+copyright: Copyright © 2026 Sakim Labs
 directories:
   output: release
   buildResources: build
@@ -21,13 +21,13 @@ win:
       arch: [x64]
     - target: portable
       arch: [x64]
-nsis:
-  oneClick: false
-  perMachine: false
-  allowToChangeInstallationDirectory: true
-  createDesktopShortcut: true
-  shortcutName: Cleanly
-  artifactName: ${productName}-setup.${ext}
+  nsis:
+    oneClick: false
+    perMachine: false
+    allowToChangeInstallationDirectory: true
+    createDesktopShortcut: true
+    shortcutName: Tufan Cleaner
+    artifactName: ${productName}-setup.${ext}
 portable:
   artifactName: ${productName}-portable.${ext}
 
@@ -48,17 +48,27 @@ mac:
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
-    NSDesktopFolderUsageDescription: Cleanly measures your Desktop to show what takes up space.
-    NSDocumentsFolderUsageDescription: Cleanly measures your Documents to show what takes up space.
-    NSDownloadsFolderUsageDescription: Cleanly looks for old downloads you may want to remove.
-dmg:
-  title: Cleanly
-  sign: false
-  contents:
-    - { x: 150, y: 190 }
-    - { x: 390, y: 190, type: link, path: /Applications }
+    NSDesktopFolderUsageDescription: Tufan Cleaner measures your Desktop to show what takes up space.
+    NSDocumentsFolderUsageDescription: Tufan Cleaner measures your Documents to show what takes up space.
+    NSDownloadsFolderUsageDescription: Tufan Cleaner looks for old downloads you may want to remove.
+  dmg:
+    title: Tufan Cleaner
+    sign: false
+    contents:
+      - { x: 150, y: 190 }
+      - { x: 390, y: 190, type: link, path: /Applications }
 
 linux:
   icon: build/icon.png
-  target: [AppImage]
+  target:
+    - AppImage
+    - deb
   category: Utility
+  maintainer: Md. Sakim <sakimlabs@gmail.com>
+  debian:
+    package-name: tufan-cleaner
+    version: 0.1.0
+    maintainer: Md. Sakim <sakimlabs@gmail.com>
+    homepage: https://github.com/sakimlabs/tufan-cleaner
+    copyright: Copyright © 2026 Sakim Labs
+    artifactName: ${productName}_${arch}.${ext}

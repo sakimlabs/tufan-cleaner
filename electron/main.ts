@@ -7,7 +7,7 @@ import {
   API_METHODS,
   channelFor,
   PROGRESS_CHANNEL,
-  type CleanlyApi,
+  type TufanCleanerApi,
   type ScanProgress,
   type SystemInfo,
   type Theme,
@@ -99,7 +99,7 @@ function revealablePath(p: unknown): string {
   return path.resolve(abs);
 }
 
-type Handlers = Omit<CleanlyApi, 'onProgress'>;
+type Handlers = Omit<TufanCleanerApi, 'onProgress'>;
 
 const handlers: Handlers = {
   system: async () => systemInfo(),
@@ -126,7 +126,7 @@ const handlers: Handlers = {
     applyTheme(next.theme);
     return next;
   },
-  setApiKey: (provider, key) => setApiKey(provider, key),
+  setApiKey: (provider: 'claude' | 'chatgpt', key: string | null) => setApiKey(provider, key),
   askAi: (question, context) => askAi(question, context),
   tipsProfile: () => getTipsProfile(),
   startTip: async (req) => {
@@ -161,7 +161,7 @@ function createWindow() {
     minHeight: 740,
     show: false,
     backgroundColor: chrome().background,
-    title: 'Cleanly',
+    title: 'Tufan Cleaner',
     titleBarStyle: 'hidden',
     ...(isMac
       ? { trafficLightPosition: { x: 20, y: 16 } }

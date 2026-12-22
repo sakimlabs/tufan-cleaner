@@ -1,7 +1,7 @@
 import type {
   AiAdvice,
   CleanResult,
-  CleanlyApi,
+  TufanCleanerApi,
   DiskInfo,
   DuplicateGroup,
   FeedbackResult,
@@ -242,7 +242,7 @@ function initialSpaces(): SpaceNode {
       leaf('Documents', 2.2 * GB, 'doc'),
     ]),
     folder('source', 'code', [
-      leaf('cleanly', 1.4 * GB, 'code'),
+      leaf('tufan-cleaner', 1.4 * GB, 'code'),
       leaf('website', 0.9 * GB, 'code'),
       leaf('experiments', 3.1 * GB, 'code'),
     ]),
@@ -438,7 +438,7 @@ function removeFromTree(node: SpaceNode, path: string, bytes: number): boolean {
   return true;
 }
 
-export function createMockApi(): CleanlyApi {
+export function createMockApi(): TufanCleanerApi {
   const listeners = new Set<(p: ScanProgress) => void>();
   const emit = (p: ScanProgress) => listeners.forEach((cb) => cb(p));
 

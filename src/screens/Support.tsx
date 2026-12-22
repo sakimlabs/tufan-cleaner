@@ -117,7 +117,7 @@ export default function Support() {
 
   return (
     <div className="screen">
-      <ScreenHead title="Support Cleanly" sub="Cleanly is free, with no ads and no upsells. If it helped, a small tip keeps it that way." />
+      <ScreenHead title="Support Tufan Cleaner" sub="Tufan Cleaner is free, with no ads and no upsells. If it helped, a small tip keeps it that way." />
 
       <div className="sp-grid">
         <section className="sp-hero card-w rise" style={{ animationDelay: '0.06s' }} aria-label="About tips">
@@ -129,8 +129,8 @@ export default function Support() {
               <span className="dot" />
               INDEPENDENT · AD-FREE
             </span>
-            <h2>Keep Cleanly free</h2>
-            <p>Cleanly costs nothing and never will. Tips keep it free of ads and pay for the time that goes into new features and fixes.</p>
+            <h2>Keep Tufan Cleaner free</h2>
+            <p>Tufan Cleaner costs nothing and never will. Tips keep it free of ads and pay for the time that goes into new features and fixes.</p>
             <ul className="sp-perks">
               <li>
                 <Icon name="shield" />
@@ -200,7 +200,7 @@ export default function Support() {
               <h3>Checkout opened in your browser</h3>
               <p>
                 Finish your {money}
-                {monthly ? ' monthly' : ''} tip on the secure Stripe page. Thank you for keeping Cleanly free.
+                {monthly ? ' monthly' : ''} tip on the secure Stripe page. Thank you for keeping Tufan Cleaner free.
               </p>
               <div className="row-btns">
                 <button type="button" className="btn" onClick={() => void openAgain()} disabled={reopening}>
@@ -309,7 +309,7 @@ export default function Support() {
 
               <div className="sp-foot">
                 <Icon name="lock" />
-                <span>Payments are handled by Stripe via beyond-media.ai. Cleanly never sees your card.</span>
+                <span>Payments are handled by Stripe via beyond-media.ai. Tufan Cleaner never sees your card.</span>
               </div>
             </>
           )}

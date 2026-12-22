@@ -368,7 +368,7 @@ function isAllowedAppPath(p: string): boolean {
 async function uninstallMac(id: string): Promise<{ ok: boolean; message: string }> {
   if (macPaths.size === 0) await listMac();
   const appPath = macPaths.get(id);
-  if (!appPath || !isAllowedAppPath(appPath)) return { ok: false, message: 'This app cannot be removed from Cleanly' };
+  if (!appPath || !isAllowedAppPath(appPath)) return { ok: false, message: 'This app cannot be removed from Tufan Cleaner' };
   try {
     await fs.lstat(appPath);
   } catch {

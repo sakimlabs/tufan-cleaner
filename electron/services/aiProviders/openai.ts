@@ -56,6 +56,6 @@ export async function askOpenAi(req: ProviderRequest): Promise<unknown> {
   try {
     return JSON.parse(content);
   } catch {
-    throw new Error('ChatGPT sent an answer Cleanly could not read. Please try again.');
+    throw new Error('ChatGPT sent an answer Tufan Cleaner could not read. Please try again.');
   }
 }

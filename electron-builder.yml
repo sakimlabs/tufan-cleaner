@@ -16,6 +16,7 @@ win:
   target:
     - nsis
     - portable
+  sign: false
   nsis:
     oneClick: false
     perMachine: false
@@ -25,6 +26,7 @@ win:
     artifactName: Tufan.Cleaner-setup.${ext}
 portable:
   artifactName: Tufan.Cleaner-portable.${ext}
+  sign: false
 
 linux:
   icon: build/icon.png
@@ -33,9 +35,11 @@ linux:
     - deb
   category: Utility
   maintainer: Md. Sakim <sakimlabs@gmail.com>
+  sign: false
 
 appImage:
   artifactName: Tufan.Cleaner-linux-x86_64.${ext}
+  sign: false
 
 deb:
   packageName: tufan-cleaner

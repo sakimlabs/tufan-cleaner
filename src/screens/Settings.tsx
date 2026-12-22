@@ -270,7 +270,7 @@ export default function Settings() {
           <div className="sy-about">
             <BrandMark size={44} />
             <div className="grow">
-              <h3>tufan-cleaner</h3>
+              <h3>Tufan Cleaner</h3>
               <p className="mono">
                 {system ? `Version ${system.appVersion} · ${osLabel(system.platform, system.osVersion)} · ${system.arch}` : 'Reading version'}
               </p>

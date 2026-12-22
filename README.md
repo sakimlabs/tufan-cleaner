@@ -46,7 +46,7 @@ If SmartScreen appears, click **More info → Run anyway**.
 ### Linux
 Install the `.deb` package:
 ```bash
-sudo dpkg -i Tufan.Cleaner_*.deb
+sudo apt install ./Tufan.Cleaner_*.deb
 ```
 
 ## Build from source

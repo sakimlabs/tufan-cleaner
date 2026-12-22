@@ -710,8 +710,8 @@ export function createMockApi(): TufanCleanerApi {
     async tipsProfile() {
       await wait(300, 700);
       const profile: TipsProfile = {
-        name: 'Beyond Apps',
-        tagline: 'Small, honest apps without ads',
+        name: 'Sakim Labs',
+        tagline: 'Open source tools for developers',
         currency: 'usd',
         presets: [5, 10, 25, 50],
         min: 1,
@@ -724,7 +724,7 @@ export function createMockApi(): TufanCleanerApi {
     async startTip(req) {
       if (!Number.isFinite(req.amount) || req.amount < 1 || req.amount > 1000) throw new Error('Choose an amount between $1 and $1,000');
       await wait(500, 900);
-      const url = 'https://beyond-media.ai/tips?creator=beyond-apps';
+      const url = 'https://sakim.xyz/tips?creator=sakim-labs';
       window.open(url, '_blank', 'noopener,noreferrer');
       return { url };
     },

@@ -309,7 +309,7 @@ export default function Support() {
 
               <div className="sp-foot">
                 <Icon name="lock" />
-                <span>Payments are handled by Stripe via beyond-media.ai. Tufan Cleaner never sees your card.</span>
+                <span>Payments are handled by Stripe via sakim.xyz. Tufan Cleaner never sees your card.</span>
               </div>
             </>
           )}

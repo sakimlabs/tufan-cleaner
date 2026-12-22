@@ -52,4 +52,4 @@ deb:
     - xdg-utils
     - libatspi2.0-0
     - libuuid1
-    - libsecret-1.0
+    - libsecret-1-0

@@ -383,6 +383,99 @@ async function uninstallMac(id: string): Promise<{ ok: boolean; message: string 
   }
 }
 
+/* ---------- Linux ---------- */
+
+const LINUX_ADMIN_APPS = '/usr/share/applications';
+const LINUX_USER_APPS = path.join(os.homedir(), '.local/share/applications');
+const LINUX_DESKTOP_FILES = [LINUX_ADMIN_APPS, LINUX_USER_APPS];
+
+interface LinuxDesktopEntry {
+  path?: string;
+  name?: string;
+  exec?: string;
+  icon?: string;
+  version?: string;
+  comment?: string;
+}
+
+function parseDesktopIni(content: string): LinuxDesktopEntry {
+  const entry: LinuxDesktopEntry = {};
+  for (const line of content.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('[')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq === -1) continue;
+    const key = trimmed.slice(0, eq).trim().toLowerCase();
+    const value = trimmed.slice(eq + 1).trim();
+    if (key === 'name') entry.name = value;
+    if (key === 'exec') entry.exec = value;
+    if (key === 'icon') entry.icon = value;
+    if (key === 'version') entry.version = value;
+    if (key === 'comment') entry.comment = value;
+  }
+  return entry;
+}
+
+async function listLinux(): Promise<InstalledApp[]> {
+  const apps: InstalledApp[] = [];
+  const seenIds = new Set<string>();
+
+  for (const dir of LINUX_DESKTOP_FILES) {
+    let entries: import('node:fs').Dirent[];
+    try {
+      entries = await fs.readdir(dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+
+    for (const e of entries) {
+      if (!e.isFile() || !e.name.endsWith('.desktop')) continue;
+      const full = path.join(dir, e.name);
+      let content: string;
+      try {
+        content = await fs.readFile(full, 'utf8');
+      } catch {
+        continue;
+      }
+
+      const entry = parseDesktopIni(content);
+      if (!entry.name) continue;
+
+      const id = `linux:${shortHash(full)}`;
+      if (seenIds.has(id)) continue;
+      seenIds.add(id);
+
+      apps.push({
+        id,
+        name: entry.name,
+        version: entry.version,
+        publisher: entry.comment,
+        size: undefined,
+        installed: undefined,
+        path: full,
+        iconPath: entry.icon && existsSync(entry.icon) ? entry.icon : undefined,
+        canUninstall: dir !== LINUX_ADMIN_APPS, // User can remove user-level .desktop files
+      });
+    }
+  }
+  return apps;
+}
+
+async function uninstallLinux(id: string): Promise<{ ok: boolean; message: string }> {
+  // This function is called from the renderer which has access to the file path via id
+  // The uninstall operation would need to delete the .desktop file and potentially its icon
+  // For safety, we only allow removing user-level desktop files
+  const app = (await listLinux()).find(a => a.id === id);
+  if (!app) return { ok: false, message: 'Application not found' };
+  if (!app.canUninstall) return { ok: false, message: 'Cannot uninstall system applications' };
+  try {
+    await fs.unlink(app.path!);
+    return { ok: true, message: 'Desktop entry removed. The application may have additional files to remove manually.' };
+  } catch (e) {
+    return { ok: false, message: `Failed to remove desktop entry: ${e instanceof Error ? e.message : 'Unknown error'}` };
+  }
+}
+
 /* ---------- Public API ---------- */
 
 export async function listApps(): Promise<InstalledApp[]> {
@@ -390,6 +483,7 @@ export async function listApps(): Promise<InstalledApp[]> {
   try {
     if (process.platform === 'win32') apps = await listWindows();
     else if (process.platform === 'darwin') apps = await listMac();
+    else if (process.platform === 'linux') apps = await listLinux();
   } catch {
     apps = [];
   }
@@ -400,5 +494,6 @@ export async function uninstallApp(id: string): Promise<{ ok: boolean; message: 
   if (typeof id !== 'string') return { ok: false, message: 'Invalid request' };
   if (process.platform === 'win32') return uninstallWindows(id);
   if (process.platform === 'darwin') return uninstallMac(id);
+  if (process.platform === 'linux') return uninstallLinux(id);
   return { ok: false, message: 'Uninstalling is not supported on this system' };
 }

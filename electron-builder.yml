@@ -37,5 +37,4 @@ linux:
     version: 0.1.0
     maintainer: Md. Sakim <sakimlabs@gmail.com>
     homepage: https://github.com/sakimlabs/tufan-cleaner
-    copyright: Copyright © 2026 Sakim Labs
     artifactName: ${productName}_${arch}.${ext}

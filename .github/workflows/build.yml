@@ -114,8 +114,7 @@ jobs:
 
       - name: Generate checksums
         run: |
-          cd artifacts
-          sha256sum -b * > checksums.txt
+          find artifacts/ -type f \( -name "*.exe" -o -name "*.zip" -o -name "*.AppImage" -o -name "*.deb" \) -exec sha256sum {} \; > checksums.txt
           echo "SHA256 checksums:"
           cat checksums.txt
 

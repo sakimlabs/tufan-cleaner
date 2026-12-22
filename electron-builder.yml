@@ -15,10 +15,8 @@ publish: null
 win:
   icon: build/icon.png
   target:
-    nsis:
-      arch: [x64]
-    portable:
-      arch: [x64]
+    - nsis
+    - portable
 nsis:
   oneClick: false
   perMachine: false

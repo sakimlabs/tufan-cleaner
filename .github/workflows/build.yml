@@ -81,7 +81,7 @@ jobs:
     name: Validate .deb Package
     needs: build
     runs-on: ubuntu-latest
-    if: always() && needs.build.result == 'success'
+    if: needs.build.result == 'success'
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -103,6 +103,9 @@ jobs:
           DEB_FILE=$(ls artifacts/*.deb)
           echo "=== Package Information ==="
           dpkg-deb --info "$DEB_FILE"
+          echo ""
+          echo "=== Package Architecture ==="
+          dpkg-deb --info "$DEB_FILE" | grep "Architecture"
           echo ""
           echo "=== Package Contents ==="
           dpkg-deb --contents "$DEB_FILE" | head -20

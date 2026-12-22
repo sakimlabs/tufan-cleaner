@@ -9,7 +9,7 @@ Tufan Cleaner finds caches, temp files and forgotten downloads, shows where your
 | Platform | Download |
 |----------|----------|
 | Windows 10/11 (x64) | [Installer](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan.Cleaner-setup.exe) · [Portable](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan.Cleaner-portable.exe) |
-| Linux (Ubuntu/Debian) | [Tufan.Cleaner_*.deb](https://github.com/sakimlabs/tufan-cleaner/releases/latest) · [Tufan.Cleaner-linux-x86_64.AppImage](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan.Cleaner-linux-x86_64.AppImage) |
+| Linux (Ubuntu/Debian) | [Tufan.Cleaner_amd64.deb](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan.Cleaner_amd64.deb) · [AppImage](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan.Cleaner-linux-x86_64.AppImage) |
 
 ## Features
 

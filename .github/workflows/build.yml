@@ -28,7 +28,7 @@ jobs:
           - os: windows-latest
             platform: windows
             command: npm run dist:win -- --publish never
-          # Linux builds (both AppImage and deb)
+          # Linux builds (both AppImage and deb in one job)
           - os: ubuntu-latest
             platform: linux
             command: npm run build && npx electron-builder --linux --publish never

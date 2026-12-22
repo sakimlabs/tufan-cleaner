@@ -1,6 +1,6 @@
 # Tufan Cleaner
 
-**Your computer, lighter.** A free, beautiful and honest disk cleaner for **Windows**, **macOS**, and **Linux**.
+**Your computer, lighter.** A free, beautiful and honest disk cleaner for **Windows** and **Linux**.
 
 Tufan Cleaner finds caches, temp files and forgotten downloads, shows where your space went, and clears it safely — no subscription, no ads, no scare tactics.
 
@@ -9,19 +9,17 @@ Tufan Cleaner finds caches, temp files and forgotten downloads, shows where your
 | Platform | Download |
 |----------|----------|
 | Windows 10/11 (x64) | [Installer](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan-Cleaner-setup.exe) · [Portable](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan-Cleaner-portable.exe) |
-| macOS — Apple Silicon | [Tufan-Cleaner-mac-arm64.dmg](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan-Cleaner-mac-arm64.dmg) |
-| macOS — Intel | [Tufan-Cleaner-mac-x64.dmg](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan-Cleaner-mac-x64.dmg) |
-| Linux (Ubuntu/Debian) | [Tufan-Cleaner_*.deb](https://github.com/sakimlabs/tufan-cleaner/releases/latest) |
+| Linux (Ubuntu/Debian) | [Tufan-Cleaner_*.deb](https://github.com/sakimlabs/tufan-cleaner/releases/latest) · [Tufan-Cleaner_*.AppImage](https://github.com/sakimlabs/tufan-cleaner/releases/latest) |
 
 ## Features
 
 - **Smart Scan** — one tap shows how much you can reclaim and cleans the safe part.
-- **Cleanup** — temp files, browser caches (every profile of Chrome, Edge, Brave, Firefox, Safari…), app caches, crash reports, update leftovers, developer caches, Trash / Recycle Bin and old downloads. Every group is labelled *Safe*, *Review* or *Permanent*.
+- **Cleanup** — temp files, browser caches (every profile of Chrome, Edge, Brave, Firefox…), app caches, crash reports, update leftovers, developer caches, Trash / Recycle Bin and old downloads. Every group is labelled *Safe*, *Review* or *Permanent*.
 - **Space Map** — your folders as glass bubbles sized by how much space they take. Drill into any folder, switch between your home folder and every drive (C:, D:, external volumes). Grab a bubble and throw it — they bump into each other.
 - **Large Files & Duplicates** — find the biggest files on all your drives and exact duplicate copies, with real file icons.
 - **Speed** — see which apps start with your computer and switch them off. System-wide items ask for permission, exactly like Task Manager.
-- **Applications** — every installed app with its real icon, size and last use; uninstall with the app's own uninstaller (Windows) or move it to the Trash (macOS/Linux).
-- **Protection** — a quick check that the security built into your system (Microsoft Defender and firewall, or Gatekeeper, XProtect and SIP) is switched on and up to date. Tufan Cleaner does not replace your antivirus.
+- **Applications** — every installed app with its real icon, size and last use; uninstall with the app's own uninstaller (Windows) or move it to the Trash (Linux).
+- **Protection** — a quick check that the security built into your system (Microsoft Defender and firewall) is switched on and up to date. Tufan Cleaner does not replace your antivirus.
 - **Assistant** — ask Claude or ChatGPT *"what can I safely delete?"* using your own API key.
 
 ## Safety model
@@ -45,13 +43,6 @@ Cleaning tools should never cost you a file. Tufan Cleaner is built around a few
 ### Windows
 If SmartScreen appears, click **More info → Run anyway**.
 
-### macOS
-Open the `.dmg`, drag Tufan Cleaner to **Applications**, then run once in Terminal:
-
-```bash
-xattr -cr /Applications/Tufan\ Cleaner.app
-```
-
 ### Linux
 Install the `.deb` package:
 ```bash
@@ -67,8 +58,7 @@ npm install        # dependencies and the Electron binary
 npm run dev        # run the app with hot reload
 npm run demo       # UI only, in the browser at http://localhost:5174, with demo data (your disk is not touched)
 npm run dist:win   # Windows installer + portable exe (x64)
-npm run dist:mac   # macOS .dmg + .zip for arm64 and x64 (runs on a Mac only)
-npm run dist:deb   # Linux .deb package
+npm run dist:linux # Linux AppImage + .deb package
 npm run dist       # Build for all platforms
 ```
 
@@ -91,7 +81,7 @@ design/          early UI explorations
 
 ### Releases
 
-Pushing a tag like `v0.1.0` runs the **Build Tufan Cleaner** workflow: Windows builds on `windows-latest`, macOS on `macos-latest`, Linux on `ubuntu-latest`, and all are attached to a new GitHub Release. Installer file names carry no version, so the `releases/latest/download/...` links above always point to the newest build.
+Pushing a tag like `v0.1.0` runs the **Build Tufan Cleaner** workflow: Windows builds on `windows-latest`, Linux on `ubuntu-latest`, and all are attached to a new GitHub Release. Installer file names carry no version, so the `releases/latest/download/...` links above always point to the newest build.
 
 ## Support
 

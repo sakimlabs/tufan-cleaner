@@ -31,7 +31,8 @@ linux:
   icon: build/icon.png
   target:
     - AppImage
-  debian:
+    - deb
+  deb:
     package-name: tufan-cleaner
     version: 0.1.0
     maintainer: Md. Sakim <sakimlabs@gmail.com>

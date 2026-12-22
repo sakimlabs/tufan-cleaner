@@ -5,10 +5,11 @@ directories:
   output: release
   buildResources: build
 files:
-  - dist/**
-  - dist-electron/**
+  - dist/**/*
+  - dist-electron/**/*
   - package.json
 asar: true
+artifactName: ${productName}-${os}-${arch}.${ext}
 publish: null
 
 win:
@@ -16,13 +17,15 @@ win:
   target:
     - nsis
     - portable
-  nsis:
-    oneClick: false
-    perMachine: false
-    allowToChangeInstallationDirectory: true
-    createDesktopShortcut: true
-    shortcutName: Tufan Cleaner
-    artifactName: Tufan.Cleaner-setup.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Tufan Cleaner
+  artifactName: Tufan.Cleaner-setup.${ext}
+
 portable:
   artifactName: Tufan.Cleaner-portable.${ext}
 

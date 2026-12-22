@@ -1,5 +1,5 @@
 appId: app.tufan-cleaner.desktop
-productName: Tufan Cleaner
+productName: Tufan.Cleaner
 copyright: Copyright © 2026 Sakim Labs
 directories:
   output: release
@@ -22,9 +22,9 @@ win:
     allowToChangeInstallationDirectory: true
     createDesktopShortcut: true
     shortcutName: Tufan Cleaner
-    artifactName: Tufan.Cleaner-setup.${ext}
+    artifactName: ${productName}-setup.${ext}
 portable:
-  artifactName: Tufan.Cleaner-portable.${ext}
+  artifactName: ${productName}-portable.${ext}
 
 linux:
   icon: build/icon.png
@@ -35,10 +35,10 @@ linux:
   maintainer: Md. Sakim <sakimlabs@gmail.com>
   executable: tufan-cleaner
   appImage:
-    artifactName: Tufan.Cleaner-linux-x86_64.${ext}
+    artifactName: ${productName}-linux-x86_64.${ext}
   deb:
     packageName: tufan-cleaner
-    artifactName: Tufan.Cleaner_amd64.${ext}
+    artifactName: ${productName}_${arch}.${ext}
     depends:
       - libgtk-3-0
       - libnotify4

@@ -31,13 +31,20 @@ linux:
   icon: build/icon.png
   target:
     - AppImage
-    - deb
   category: Utility
-  maintainer: Md. Sakim <sakimlabs@gmail.com>
 
 deb:
-  package-name: tufan-cleaner
-  version: 0.1.0
+  packageName: tufan-cleaner
   maintainer: Md. Sakim <sakimlabs@gmail.com>
   homepage: https://github.com/sakimlabs/tufan-cleaner
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1.0
   artifactName: ${productName}_${arch}.${ext}

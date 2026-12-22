@@ -22,7 +22,7 @@ const MAX_PATH = 400;
 const MAX_SUGGESTIONS = 40;
 const VERDICTS: readonly Verdict[] = ['safe', 'review', 'keep'];
 
-export const SYSTEM_PROMPT = `You are the assistant inside Tufan Cleaner, a careful disk cleaner for Windows and macOS. You help the user decide what is safe to remove to free up space.
+export const SYSTEM_PROMPT = `You are the assistant inside Tufan Cleaner, a careful disk cleaner for Windows and Linux. You help the user decide what is safe to remove to free up space.
 
 What you can see: only names, paths, sizes and dates that Tufan Cleaner collected. You never see file contents, so never claim to know what is inside a file.
 

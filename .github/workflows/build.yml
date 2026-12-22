@@ -111,7 +111,7 @@ jobs:
           dpkg-deb --contents "$DEB_FILE" | head -20
           echo ""
           echo "=== Verify package integrity ==="
-          dpkg-deb --check "$DEB_FILE" && echo "✓ Package integrity verified" || echo "✗ Package integrity check failed"
+          dpkg-deb --check "$DEB_FILE"
 
   release:
     name: GitHub Release

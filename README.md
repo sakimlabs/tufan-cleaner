@@ -8,8 +8,8 @@ Tufan Cleaner finds caches, temp files and forgotten downloads, shows where your
 
 | Platform | Download |
 |----------|----------|
-| Windows 10/11 (x64) | [Installer](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan.Cleaner-setup.exe) · [Portable](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan.Cleaner-portable.exe) |
-| Linux (Ubuntu/Debian) | [Tufan.Cleaner_amd64.deb](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan.Cleaner_amd64.deb) · [AppImage](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan.Cleaner-linux-x86_64.AppImage) |
+|| Windows 10/11 (x64) | [Installer](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan-Cleaner-Setup.exe) · [Portable](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan-Cleaner-Portable.exe) ||
+|| Linux (Ubuntu/Debian) | [Tufan-Cleaner_amd64.deb](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan-Cleaner_amd64.deb) · [AppImage](https://github.com/sakimlabs/tufan-cleaner/releases/latest/download/Tufan-Cleaner-linux-x86_64.AppImage) ||
 
 ## Features
 
@@ -46,7 +46,7 @@ If SmartScreen appears, click **More info → Run anyway**.
 ### Linux
 Install the `.deb` package:
 ```bash
-sudo apt install ./Tufan.Cleaner_*.deb
+sudo apt install ./Tufan-Cleaner_amd64.deb
 ```
 
 ## Build from source

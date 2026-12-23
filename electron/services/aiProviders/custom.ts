@@ -1,5 +1,6 @@
 import type { AiProtocol, CustomProfile } from '../../../shared/types';
 import { getCustomProfiles } from '../settings';
+import { getCustomProfileKey } from '../settings';
 
 /**
  * Normalize a Base URL: trim, ensure it's absolute, strip trailing slashes.
@@ -35,6 +36,7 @@ export function modelsEndpoint(baseUrl: string, protocol: AiProtocol): string | 
 
 /**
  * Validate a custom profile's fields, returning a list of human-readable errors.
+ * Note: apiKey is no longer part of CustomProfile - it's stored separately and encrypted.
  */
 export function validateCustomProfile(p: CustomProfile): string[] {
   const errors: string[] = [];
@@ -48,7 +50,6 @@ export function validateCustomProfile(p: CustomProfile): string[] {
   }
   if (!p.model.trim()) errors.push('Model ID is required.');
   if (p.model.length > 200) errors.push('Model ID is too long.');
-  if (p.apiKey && p.apiKey.length > 1024) errors.push('API key is too long.');
   if (p.headers) {
     for (const [k, v] of Object.entries(p.headers)) {
       if (!k.trim() || typeof v !== 'string') {
@@ -64,12 +65,19 @@ export function validateCustomProfile(p: CustomProfile): string[] {
  * Discover available models from an OpenAI-compatible endpoint.
  * Returns an empty array if discovery is unsupported or fails.
  */
-export async function discoverModels(profile: CustomProfile): Promise<{ models: string[]; error?: string }> {
+export async function discoverModels(profileId: string): Promise<{ models: string[]; error?: string }> {
+  const config = await getCustomProfiles();
+  const profile = config.profiles.find((p) => p.id === profileId);
+  if (!profile) {
+    return { models: [], error: 'Profile not found.' };
+  }
+
+  const apiKey = await getCustomProfileKey(profileId);
   const base = normalizeBaseUrl(profile.baseUrl, profile.protocol);
   const endpoint = `${base}/models`;
 
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (profile.apiKey) headers['Authorization'] = `Bearer ${profile.apiKey}`;
+  if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
   if (profile.headers) Object.assign(headers, profile.headers);
 
   try {
@@ -128,80 +136,127 @@ export interface TestResult {
  * Test the connection to a custom profile's endpoint.
  * Uses a minimal request that avoids unnecessary token consumption.
  */
-export async function testConnection(profile: CustomProfile): Promise<TestResult> {
+export async function testConnection(profileId: string): Promise<TestResult> {
+  const config = await getCustomProfiles();
+  const profile = config.profiles.find((p) => p.id === profileId);
+  if (!profile) {
+    return { status: 'provider_error', message: 'Profile not found.' };
+  }
+
+  const apiKey = await getCustomProfileKey(profileId);
   const start = performance.now();
   const base = normalizeBaseUrl(profile.baseUrl, profile.protocol);
 
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  };
-  if (profile.apiKey) headers['Authorization'] = `Bearer ${profile.apiKey}`;
-  if (profile.headers) Object.assign(headers, profile.headers);
+  if (profile.protocol === 'openai') {
+    // OpenAI-compatible test: use /chat/completions with minimal payload
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    };
+    if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+    if (profile.headers) Object.assign(headers, profile.headers);
 
-  const body =
-    profile.protocol === 'openai'
-      ? {
-          model: profile.model,
-          messages: [{ role: 'user', content: 'ping' }],
-          max_tokens: 1,
-          stream: false,
-        }
-      : {
-          model: profile.model,
-          max_tokens: 1,
-          system: 'ping',
-          messages: [{ role: 'user', content: 'ping' }],
-        };
+    const body = {
+      model: profile.model,
+      messages: [{ role: 'user', content: 'ping' }],
+      max_tokens: 1,
+      stream: false,
+    };
 
-  const endpoint = profile.protocol === 'openai' ? `${base}/chat/completions` : base.endsWith('/messages') ? base : `${base}/messages`;
-  const anthropicEndpoint = base.endsWith('/messages') ? base : base.replace(/\/v\d+$/i, '') + '/v1/messages';
+    const endpoint = `${base}/chat/completions`;
 
-  const url = profile.protocol === 'openai' ? endpoint : anthropicEndpoint;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15_000);
 
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 15_000);
+    try {
+      const res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal: ctrl.signal });
+      clearTimeout(timer);
+      const latency = Math.round(performance.now() - start);
 
-  try {
-    const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ctrl.signal });
-    clearTimeout(timer);
-    const latency = Math.round(performance.now() - start);
+      if (res.status === 401 || res.status === 403) {
+        return { status: 'auth_failed', message: `Authentication failed (HTTP ${res.status}). Check the API key.`, latencyMs: latency };
+      }
+      if (res.status === 404) {
+        return { status: 'model_not_found', message: 'Model not found or endpoint not available.', latencyMs: latency };
+      }
+      if (res.status === 400) {
+        const text = await res.text().catch(() => '');
+        return { status: 'provider_error', message: `Provider returned a validation error: ${text.slice(0, 200) || 'HTTP 400'}`, latencyMs: latency };
+      }
+      if (!res.ok) {
+        return { status: 'provider_error', message: `Provider returned HTTP ${res.status}.`, latencyMs: latency };
+      }
 
-    if (res.status === 401 || res.status === 403) {
-      return { status: 'auth_failed', message: `Authentication failed (HTTP ${res.status}). Check the API key.`, latencyMs: latency };
-    }
-    if (res.status === 404) {
-      return { status: 'model_not_found', message: 'Model not found or endpoint not available.', latencyMs: latency };
-    }
-    if (res.status === 400) {
-      const text = await res.text().catch(() => '');
-      return { status: 'provider_error', message: `Provider returned a validation error: ${text.slice(0, 200) || 'HTTP 400'}`, latencyMs: latency };
-    }
-    if (!res.ok) {
-      return { status: 'provider_error', message: `Provider returned HTTP ${res.status}.`, latencyMs: latency };
-    }
-
-    const data: unknown = await res.json();
-    if (profile.protocol === 'openai') {
+      const data: unknown = await res.json();
       const obj = data as { choices?: { message?: { content?: string } }[]; error?: { message?: string } };
       if (obj.error) return { status: 'provider_error', message: `Provider error: ${obj.error.message}`, latencyMs: latency };
       if (Array.isArray(obj.choices) && obj.choices.length > 0) {
         return { status: 'success', message: 'Connection successful. Endpoint is compatible.', latencyMs: latency };
       }
       return { status: 'unsupported_endpoint', message: 'Response format is not compatible with the OpenAI protocol.', latencyMs: latency };
-    } else {
+    } catch (e) {
+      clearTimeout(timer);
+      const msg = e instanceof Error ? e.message : 'Unknown error';
+      if (msg === 'aborted') return { status: 'timeout', message: 'Connection timed out after 15 seconds.' };
+      return { status: 'network_unavailable', message: `Network error: ${msg}` };
+    }
+  } else {
+    // Anthropic-compatible test: use /v1/messages with proper headers
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    };
+    if (apiKey) headers['x-api-key'] = apiKey;
+    headers['anthropic-version'] = '2023-06-01';
+    // Note: Do NOT use Authorization: Bearer for Anthropic
+    if (profile.headers) Object.assign(headers, profile.headers);
+
+    const body = {
+      model: profile.model,
+      max_tokens: 1,
+      system: 'ping',
+      messages: [{ role: 'user', content: 'ping' }],
+    };
+
+    // Build Anthropic endpoint - handle various base URL formats
+    const anthropicBase = base.replace(/\/v\d+$/i, '');
+    const endpoint = anthropicBase.endsWith('/v1/messages') ? anthropicBase : `${anthropicBase}/v1/messages`;
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15_000);
+
+    try {
+      const res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal: ctrl.signal });
+      clearTimeout(timer);
+      const latency = Math.round(performance.now() - start);
+
+      if (res.status === 401 || res.status === 403) {
+        return { status: 'auth_failed', message: `Authentication failed (HTTP ${res.status}). Check the API key.`, latencyMs: latency };
+      }
+      if (res.status === 404) {
+        return { status: 'model_not_found', message: 'Model not found or endpoint not available.', latencyMs: latency };
+      }
+      if (res.status === 400) {
+        const text = await res.text().catch(() => '');
+        return { status: 'provider_error', message: `Provider returned a validation error: ${text.slice(0, 200) || 'HTTP 400'}`, latencyMs: latency };
+      }
+      if (!res.ok) {
+        return { status: 'provider_error', message: `Provider returned HTTP ${res.status}.`, latencyMs: latency };
+      }
+
+      const data: unknown = await res.json();
       const obj = data as { content?: { type?: string; text?: string }[]; error?: { type?: string; message?: string } };
       if (obj.error) return { status: 'provider_error', message: `Provider error: ${obj.error.message}`, latencyMs: latency };
       if (Array.isArray(obj.content) && obj.content.length > 0) {
         return { status: 'success', message: 'Connection successful. Endpoint is compatible.', latencyMs: latency };
       }
       return { status: 'unsupported_endpoint', message: 'Response format is not compatible with the Anthropic protocol.', latencyMs: latency };
+    } catch (e) {
+      clearTimeout(timer);
+      const msg = e instanceof Error ? e.message : 'Unknown error';
+      if (msg === 'aborted') return { status: 'timeout', message: 'Connection timed out after 15 seconds.' };
+      return { status: 'network_unavailable', message: `Network error: ${msg}` };
     }
-  } catch (e) {
-    clearTimeout(timer);
-    const msg = e instanceof Error ? e.message : 'Unknown error';
-    if (msg === 'aborted') return { status: 'timeout', message: 'Connection timed out after 15 seconds.' };
-    return { status: 'network_unavailable', message: `Network error: ${msg}` };
   }
 }
 
@@ -212,18 +267,17 @@ export async function testConnection(profile: CustomProfile): Promise<TestResult
  */
 export async function askCustom(req: { apiKey: string; system: string; user: string }): Promise<unknown> {
   const config = await getCustomProfiles();
-  const profile = config.profiles.find((p: CustomProfile) => p.id === config.activeProfileId) ?? config.profiles[0];
+  const profile = config.profiles.find((p) => p.id === config.activeProfileId) ?? config.profiles[0];
   if (!profile) {
     throw new Error('No custom AI profile is configured. Add one in Settings first.');
   }
 
+  const apiKey = await getCustomProfileKey(profile.id);
   const base = normalizeBaseUrl(profile.baseUrl, profile.protocol);
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
   };
-  // Use profile's API key (not req.apiKey which is a placeholder)
-  if (profile.apiKey) headers['Authorization'] = `Bearer ${profile.apiKey}`;
   if (profile.headers) Object.assign(headers, profile.headers);
 
   const userMsg = req.user; // Already contains system prompt + question + data
@@ -241,6 +295,8 @@ export async function askCustom(req: { apiKey: string; system: string; user: str
       response_format: { type: 'json_object' },
       stream: false,
     };
+    if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 60_000);
     const res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal: ctrl.signal });
@@ -278,7 +334,7 @@ export async function askCustom(req: { apiKey: string; system: string; user: str
     system: req.system,
   };
   const anthropicHeaders: Record<string, string> = { ...headers };
-  anthropicHeaders['x-api-key'] = profile.apiKey ?? '';
+  if (apiKey) anthropicHeaders['x-api-key'] = apiKey;
   anthropicHeaders['anthropic-version'] = '2023-06-01';
   delete anthropicHeaders.Authorization;
 

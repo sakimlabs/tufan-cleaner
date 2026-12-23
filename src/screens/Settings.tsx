@@ -240,6 +240,20 @@ function CustomProfilesSection() {
     }
   };
 
+  const handleSetKey = async (profileId: string, currentHasKey: boolean) => {
+    const key = prompt(currentHasKey ? 'Enter new API key (leave blank to remove):' : 'Enter API key:');
+    if (key === null) return; // User cancelled
+    setSaving('key');
+    try {
+      await api.setCustomProfileKey(profileId, key.trim() || null);
+      toast(key.trim() ? 'API key saved' : 'API key removed');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not update API key', 'err');
+    } finally {
+      setSaving(null);
+    }
+  };
+
   const startEdit = (profile: CustomProfile) => {
     setForm({ ...profile });
     setEditingId(profile.id);
@@ -393,7 +407,7 @@ function CustomProfilesSection() {
                 {profile.baseUrl} · Model: {profile.model}
               </small>
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               {activeProfileId !== profile.id && (
                 <button
                   type="button"
@@ -411,6 +425,14 @@ function CustomProfilesSection() {
                 disabled={saving !== null}
               >
                 Edit
+              </button>
+              <button
+                type="button"
+                className="btn small ghost"
+                onClick={() => handleSetKey(profile.id, false)}
+                disabled={saving !== null}
+              >
+                Set Key
               </button>
               <button
                 type="button"

@@ -122,16 +122,28 @@ export type Theme = 'light' | 'dark' | 'system';
 
 export type AiProtocol = 'openai' | 'anthropic';
 
+/** A saved custom AI provider profile (public, no secrets). */
 export interface CustomProfile {
+  /** Unique identifier for this profile (e.g., 'my-local-llm'). */
   id: string;
+  /** Human-readable name shown in the UI. */
   name: string;
+  /** Protocol family: 'openai' or 'anthropic'. */
   protocol: AiProtocol;
+  /** Base URL of the API (e.g., 'https://api.openai.com/v1', 'http://localhost:11434/v1'). */
   baseUrl: string;
-  /** API key (encrypted at rest via safeStorage) */
-  apiKey?: string;
+  /** Model identifier to use for requests. */
   model: string;
-  /** Optional extra headers, e.g. for Ollama or self-hosted servers */
+  /** Optional extra headers to send with each request (non-secret values only). */
   headers?: Record<string, string>;
+}
+
+/** Internal credential entry for a custom profile (stored encrypted, never exposed to renderer). */
+export interface CustomCredential {
+  /** Profile ID this credential belongs to. */
+  profileId: string;
+  /** Encrypted API key. */
+  encryptedKey: string;
 }
 
 export interface CustomProviderConfig {
@@ -227,8 +239,12 @@ export interface TufanCleanerApi {
   updateCustomProfile(id: string, updates: Partial<CustomProfile>): Promise<CustomProviderConfig>;
   deleteCustomProfile(id: string): Promise<CustomProviderConfig>;
   setActiveCustomProfile(id: string | null): Promise<CustomProviderConfig>;
-  testCustomProvider(profile: CustomProfile): Promise<{ status: string; message: string; latencyMs?: number }>;
-  discoverCustomModels(profile: CustomProfile): Promise<{ models: string[]; error?: string }>;
+  /** Save/update the encrypted API key for a custom profile. Key is never returned to renderer. */
+  setCustomProfileKey(profileId: string, key: string | null): Promise<void>;
+  /** Check if a custom profile has a stored credential (no key returned). */
+  hasCustomProfileKey(profileId: string): Promise<boolean>;
+  testCustomProvider(profileId: string): Promise<{ status: string; message: string; latencyMs?: number }>;
+  discoverCustomModels(profileId: string): Promise<{ models: string[]; error?: string }>;
   askAi(question: string, context: AiContext): Promise<AiAdvice>;
   tipsProfile(): Promise<TipsProfile>;
   startTip(req: TipRequest): Promise<{ url: string }>;
@@ -242,7 +258,7 @@ export const API_METHODS = [
   'system', 'disk', 'disks', 'fileIcons', 'scanJunk', 'cleanJunk', 'scanSpaces', 'scanLargeFiles', 'scanDuplicates', 'trashPaths',
   'revealPath', 'startupItems', 'setStartupItem', 'installedApps', 'uninstallApp', 'protection', 'getSettings',
   'setSettings', 'setApiKey', 'getCustomProfiles', 'setCustomProfiles', 'addCustomProfile', 'updateCustomProfile', 'deleteCustomProfile', 'setActiveCustomProfile',
-  'testCustomProvider', 'discoverCustomModels',
+  'setCustomProfileKey', 'hasCustomProfileKey', 'testCustomProvider', 'discoverCustomModels',
   'askAi', 'tipsProfile', 'startTip', 'sendFeedback', 'openExternal',
 ] as const satisfies readonly Exclude<keyof TufanCleanerApi, 'onProgress'>[];
 

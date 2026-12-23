@@ -1,7 +1,7 @@
 import { app, safeStorage } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { AiProvider, Background, Settings, Theme, CustomProfile, CustomProviderConfig } from '../../shared/types';
+import type { AiProvider, Background, Settings, Theme, CustomProfile, CustomProviderConfig, CustomCredential } from '../../shared/types';
 import { validateCustomProfile } from './aiProviders/custom';
 import type { CustomProfile as CustomProfileType } from '../../shared/types';
 
@@ -24,12 +24,15 @@ const MAX_LARGE_MB = 100_000;
 
 let cachedSettings: StoredSettings | null = null;
 let cachedKeys: StoredKeys | null = null;
+let cachedCustomProfiles: CustomProviderConfig | null = null;
+let cachedCustomCredentials: CustomCredential[] | null = null;
 let writeChain: Promise<unknown> = Promise.resolve();
 
 const dataDir = () => app.getPath('userData');
 const settingsFile = () => path.join(dataDir(), 'settings.json');
 const keysFile = () => path.join(dataDir(), 'keys.json');
 const customProfilesFile = () => path.join(dataDir(), 'custom-profiles.json');
+const customCredentialsFile = () => path.join(dataDir(), 'custom-credentials.json');
 
 async function readJson(file: string): Promise<unknown> {
   try {
@@ -123,8 +126,6 @@ async function loadKeys(): Promise<StoredKeys> {
   return keys;
 }
 
-let cachedCustomProfiles: CustomProviderConfig | null = null;
-
 async function loadCustomProfiles(): Promise<CustomProviderConfig> {
   if (cachedCustomProfiles) return cachedCustomProfiles;
   const raw = await readJson(customProfilesFile());
@@ -149,7 +150,86 @@ async function loadCustomProfiles(): Promise<CustomProviderConfig> {
   return config;
 }
 
+async function loadCustomCredentials(): Promise<CustomCredential[]> {
+  if (cachedCustomCredentials) return cachedCustomCredentials;
+  const raw = await readJson(customCredentialsFile());
+  const creds: CustomCredential[] = [];
+  if (isRecord(raw) && Array.isArray(raw.credentials)) {
+    for (const c of raw.credentials) {
+      if (isRecord(c) && typeof c.profileId === 'string' && typeof c.encryptedKey === 'string') {
+        creds.push({ profileId: c.profileId, encryptedKey: c.encryptedKey });
+      }
+    }
+  }
+  cachedCustomCredentials = creds;
+  return creds;
+}
+
+function encryptionReady(): boolean {
+  if (!safeStorage.isEncryptionAvailable()) return false;
+  // On Linux without a keyring Electron falls back to a hardcoded password, which is not real protection.
+  if (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text') return false;
+  return true;
+}
+
+function encryptKey(plaintext: string): string {
+  if (!encryptionReady()) {
+    throw new Error('Secure storage is not available on this system, so the key was not saved.');
+  }
+  return safeStorage.encryptString(plaintext).toString('base64');
+}
+
+function decryptKey(encryptedBase64: string): string {
+  if (!safeStorage.isEncryptionAvailable()) {
+    throw new Error('Secure storage is not available right now, so the saved API key cannot be read.');
+  }
+  try {
+    return safeStorage.decryptString(Buffer.from(encryptedBase64, 'base64'));
+  } catch {
+    throw new Error('The saved API key could not be unlocked. Please add it again in Settings.');
+  }
+}
+
+/** Migrate any plaintext apiKey from existing profiles into the encrypted credential store. */
+async function migratePlaintextCredentials(): Promise<void> {
+  const config = await loadCustomProfiles();
+  const creds = await loadCustomCredentials();
+  let changed = false;
+
+  for (const profile of config.profiles) {
+    // Check if this profile already has a credential
+    const hasCred = creds.some((c) => c.profileId === profile.id);
+    if (hasCred) continue;
+
+    // Check for plaintext apiKey in the profile (from old format)
+    const oldProfile = profile as CustomProfile & { apiKey?: string };
+    if (oldProfile.apiKey && oldProfile.apiKey.trim().length > 0) {
+      if (!encryptionReady()) {
+        // Cannot migrate securely - leave in place but log a warning (not exposed to renderer)
+        console.warn(`[Tufan Cleaner] Cannot migrate API key for profile ${profile.id}: secure storage unavailable`);
+        continue;
+      }
+      try {
+        const encrypted = encryptKey(oldProfile.apiKey.trim());
+        creds.push({ profileId: profile.id, encryptedKey: encrypted });
+        changed = true;
+        // Don't log the key itself
+        console.log(`[Tufan Cleaner] Migrated API key for profile ${profile.id} to encrypted storage`);
+      } catch (e) {
+        console.error(`[Tufan Cleaner] Failed to migrate API key for profile ${profile.id}:`, e);
+      }
+    }
+  }
+
+  if (changed) {
+    await writeJson(customCredentialsFile(), { credentials: creds });
+    cachedCustomCredentials = creds;
+  }
+}
+
 export async function getCustomProfiles(): Promise<CustomProviderConfig> {
+  // Ensure migration runs before returning profiles
+  await migratePlaintextCredentials();
   return loadCustomProfiles();
 }
 
@@ -193,6 +273,8 @@ export async function deleteCustomProfile(id: string): Promise<CustomProviderCon
   const current = await loadCustomProfiles();
   const profiles = current.profiles.filter((p: CustomProfileType) => p.id !== id);
   const activeProfileId = current.activeProfileId === id ? (profiles[0]?.id ?? null) : current.activeProfileId;
+  // Also remove any associated credential
+  await deleteCustomProfileKey(id);
   return setCustomProfiles({ profiles, activeProfileId });
 }
 
@@ -204,28 +286,61 @@ export async function setActiveCustomProfile(id: string | null): Promise<CustomP
   return setCustomProfiles({ ...current, activeProfileId: id });
 }
 
-function encryptionReady(): boolean {
-  if (!safeStorage.isEncryptionAvailable()) return false;
-  // On Linux without a keyring Electron falls back to a hardcoded password, which is not real protection.
-  if (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text') return false;
-  return true;
+/** Save/update the encrypted API key for a custom profile. Key is never returned to renderer. */
+export async function setCustomProfileKey(profileId: string, key: string | null): Promise<void> {
+  const creds = await loadCustomCredentials();
+  const idx = creds.findIndex((c) => c.profileId === profileId);
+
+  if (key === null || key.trim() === '') {
+    if (idx !== -1) {
+      creds.splice(idx, 1);
+      await writeJson(customCredentialsFile(), { credentials: creds });
+      cachedCustomCredentials = creds;
+    }
+    return;
+  }
+
+  const clean = key.trim();
+  if (clean.length < 20 || clean.length > 1024 || /\s/.test(clean)) {
+    throw new Error('That does not look like a valid API key.');
+  }
+  if (!encryptionReady()) {
+    throw new Error('Secure storage is not available on this system, so the key was not saved.');
+  }
+
+  const encrypted = encryptKey(clean);
+  if (idx !== -1) {
+    creds[idx].encryptedKey = encrypted;
+  } else {
+    creds.push({ profileId, encryptedKey: encrypted });
+  }
+  await writeJson(customCredentialsFile(), { credentials: creds });
+  cachedCustomCredentials = creds;
 }
 
-async function toPublic(): Promise<Settings> {
-  const [s, keys] = await Promise.all([loadSettings(), loadKeys()]);
-  return { ...s, hasClaudeKey: Boolean(keys.claude), hasOpenAiKey: Boolean(keys.chatgpt), hasCustomKey: Boolean(keys.custom) };
+/** Check if a custom profile has a stored credential (no key returned). */
+export async function hasCustomProfileKey(profileId: string): Promise<boolean> {
+  const creds = await loadCustomCredentials();
+  return creds.some((c) => c.profileId === profileId);
 }
 
-export async function getSettings(): Promise<Settings> {
-  return toPublic();
+/** Main-process only. Returns the decrypted key for internal use, or null if none. Never send to renderer or write to log. */
+export async function getCustomProfileKey(profileId: string): Promise<string | null> {
+  const creds = await loadCustomCredentials();
+  const cred = creds.find((c) => c.profileId === profileId);
+  if (!cred) return null;
+  return decryptKey(cred.encryptedKey);
 }
 
-export async function setSettings(patch: Partial<StoredSettings>): Promise<Settings> {
-  const valid = validatePatch(patch);
-  const next = { ...(await loadSettings()), ...valid };
-  await writeJson(settingsFile(), next);
-  cachedSettings = next;
-  return toPublic();
+/** Delete credential for a profile (internal use). */
+export async function deleteCustomProfileKey(profileId: string): Promise<void> {
+  const creds = await loadCustomCredentials();
+  const idx = creds.findIndex((c) => c.profileId === profileId);
+  if (idx !== -1) {
+    creds.splice(idx, 1);
+    await writeJson(customCredentialsFile(), { credentials: creds });
+    cachedCustomCredentials = creds;
+  }
 }
 
 function checkKey(provider: AiProvider, key: string): string {
@@ -269,4 +384,26 @@ export async function getApiKey(provider: AiProvider): Promise<string | null> {
   } catch {
     throw new Error('The saved API key could not be unlocked. Please add it again in Settings.');
   }
+}
+
+async function toPublic(): Promise<Settings> {
+  const [s, keys] = await Promise.all([loadSettings(), loadKeys()]);
+  const customConfig = await loadCustomProfiles();
+  let hasActiveCustomKey = false;
+  if (customConfig.activeProfileId) {
+    hasActiveCustomKey = await hasCustomProfileKey(customConfig.activeProfileId);
+  }
+  return { ...s, hasClaudeKey: Boolean(keys.claude), hasOpenAiKey: Boolean(keys.chatgpt), hasCustomKey: hasActiveCustomKey };
+}
+
+export async function getSettings(): Promise<Settings> {
+  return toPublic();
+}
+
+export async function setSettings(patch: Partial<StoredSettings>): Promise<Settings> {
+  const valid = validatePatch(patch);
+  const next = { ...(await loadSettings()), ...valid };
+  await writeJson(settingsFile(), next);
+  cachedSettings = next;
+  return toPublic();
 }

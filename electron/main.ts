@@ -21,7 +21,7 @@ import { sendFeedback } from './services/feedback';
 import { cleanJunk, scanJunk } from './services/junk';
 import { scanLargeFiles } from './services/largeFiles';
 import { getProtection } from './services/protection';
-import { getSettings, setApiKey, setSettings, getCustomProfiles, setCustomProfiles, addCustomProfile, updateCustomProfile, deleteCustomProfile, setActiveCustomProfile } from './services/settings';
+import { getSettings, setApiKey, setSettings, getCustomProfiles, setCustomProfiles, addCustomProfile, updateCustomProfile, deleteCustomProfile, setActiveCustomProfile, setCustomProfileKey, hasCustomProfileKey } from './services/settings';
 import { testConnection, discoverModels } from './services/aiProviders/custom';
 import { scanSpaces } from './services/spaces';
 import { listStartup, setStartup } from './services/startup';
@@ -134,8 +134,10 @@ const handlers: Handlers = {
   updateCustomProfile: (id, updates) => updateCustomProfile(id, updates),
   deleteCustomProfile: (id) => deleteCustomProfile(id),
   setActiveCustomProfile: (id) => setActiveCustomProfile(id),
-  testCustomProvider: (profile) => testConnection(profile),
-  discoverCustomModels: (profile) => discoverModels(profile),
+  setCustomProfileKey: (profileId, key) => setCustomProfileKey(profileId, key),
+  hasCustomProfileKey: (profileId) => hasCustomProfileKey(profileId),
+  testCustomProvider: (profileId) => testConnection(profileId),
+  discoverCustomModels: (profileId) => discoverModels(profileId),
   askAi: (question, context) => askAi(question, context),
   tipsProfile: () => getTipsProfile(),
   startTip: async (req) => {

@@ -716,18 +716,24 @@ export function createMockApi(): TufanCleanerApi {
       return { profiles: [], activeProfileId: id };
     },
 
-    async testCustomProvider(_profile) {
+    async setCustomProfileKey(_profileId, _key) {
+      await wait(80, 250);
+      return;
+    },
+
+    async hasCustomProfileKey(_profileId) {
+      await wait(80, 200);
+      return false;
+    },
+
+    async testCustomProvider(_profileId) {
       await wait(300, 800);
-      // Simulate a successful connection test
       return { status: 'success', message: 'Connection successful. Endpoint is compatible.', latencyMs: 120 };
     },
 
-    async discoverCustomModels(profile) {
+    async discoverCustomModels(_profileId) {
       await wait(300, 800);
-      if (profile.protocol === 'openai') {
-        return { models: ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo', 'gpt-3.5-turbo'] };
-      }
-      return { models: [], error: 'Model discovery is only supported for OpenAI-compatible endpoints.' };
+      return { models: ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo', 'gpt-3.5-turbo'] };
     },
 
     async askAi(question, context) {

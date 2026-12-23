@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import type { AiAdvice, AiContext, AiProvider } from '../../shared/types';
+import type { AiAdvice, AiContext, AiProvider, CustomProfile } from '../../shared/types';
 import { api } from '../api';
 import { Icon } from '../components/Icon';
 import { ScreenHead, Segmented } from '../components/ui';
@@ -93,6 +93,67 @@ function KeySetup({ provider }: { provider: AiProvider }) {
   );
 }
 
+function CustomProviderSetup({ profiles, activeProfileId, onActivate, onConfigure }: {
+  profiles: CustomProfile[];
+  activeProfileId: string | null;
+  onActivate: (id: string) => void;
+  onConfigure: () => void;
+}) {
+  const activeProfile = profiles.find((p) => p.id === activeProfileId);
+
+  if (profiles.length === 0) {
+    return (
+      <section className="card-w panel sy-setup rise">
+        <span className="sy-orb" style={{ width: 52, height: 52, borderRadius: 18 }}>
+          <Icon name="layers" />
+        </span>
+        <h3>Configure Custom Provider</h3>
+        <p>
+          Go to Settings → Custom Providers to add OpenAI-compatible or Anthropic-compatible endpoints.
+          Each profile saves its own protocol, base URL, and model. The API key is set separately below.
+        </p>
+        <button type="button" className="btn primary" onClick={onConfigure}>
+          <Icon name="plus" /> Add Profile
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <section className="card-w panel sy-setup rise">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+        <span className="sy-orb" style={{ width: 52, height: 52, borderRadius: 18 }}>
+          <Icon name={activeProfile?.icon ?? (activeProfile?.protocol === 'openai' ? 'layers' : 'assist')} />
+        </span>
+        <div className="grow">
+          <h3>{activeProfile?.name ?? 'Custom Provider'}</h3>
+          <p style={{ margin: 0, color: 'var(--text-muted)' }}>
+            {activeProfile ? `${activeProfile.protocol === 'openai' ? 'OpenAI' : 'Anthropic'}-compatible · Model: ${activeProfile.model}` : 'No active profile'}
+          </p>
+        </div>
+      </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+        {profiles.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className={`btn small ${activeProfileId === p.id ? 'primary' : 'ghost'}`}
+            onClick={() => onActivate(p.id)}
+            disabled={activeProfileId === p.id}
+          >
+            <Icon name={p.icon ?? (p.protocol === 'openai' ? 'layers' : 'assist')} style={{ marginRight: 4 }} />
+            {p.name}
+          </button>
+        ))}
+      </div>
+      <KeySetup provider="custom" />
+      <button type="button" className="sy-link" onClick={onConfigure}>
+        <Icon name="gear" /> Manage Profiles in Settings
+      </button>
+    </section>
+  );
+}
+
 export default function Assistant() {
   const { settings, updateSettings, junk, spaces, disk, system, toast, go, refreshDisk } = useStore();
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -103,6 +164,8 @@ export default function Assistant() {
   const [confirm, setConfirm] = useState<string | null>(null);
   const [trashing, setTrashing] = useState<string | null>(null);
   const [trashed, setTrashed] = useState<Set<string>>(() => new Set());
+  const [customProfiles, setCustomProfiles] = useState<CustomProfile[]>([]);
+  const [activeCustomProfileId, setActiveCustomProfileId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const nextId = useRef(1);
@@ -116,6 +179,34 @@ export default function Assistant() {
       : settings.hasCustomKey
     : false;
   const ready = !!settings && hasKey;
+
+  // Load custom profiles when provider is custom
+  useEffect(() => {
+    if (provider !== 'custom') return;
+    let mounted = true;
+    api.getCustomProfiles().then((config) => {
+      if (mounted) {
+        setCustomProfiles(config.profiles);
+        setActiveCustomProfileId(config.activeProfileId);
+      }
+    }).catch(() => {});
+    return () => { mounted = false; };
+  }, [provider]);
+
+  const handleActivateCustomProfile = async (profileId: string) => {
+    try {
+      const config = await api.setActiveCustomProfile(profileId);
+      setCustomProfiles(config.profiles);
+      setActiveCustomProfileId(config.activeProfileId);
+      toast('Active profile changed');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not change active profile', 'err');
+    }
+  };
+
+  const handleConfigureCustom = () => {
+    go('settings');
+  };
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -257,17 +348,12 @@ export default function Assistant() {
           </div>
         ) : !hasKey ? (
           provider === 'custom' ? (
-            <div className="card-w panel sy-setup rise">
-              <span className="sy-orb" style={{ width: 52, height: 52, borderRadius: 18 }}>
-                <Icon name="layers" />
-              </span>
-              <h3>Configure Custom Provider</h3>
-              <p>
-                Go to Settings → Custom Providers to add OpenAI-compatible or Anthropic-compatible endpoints.
-                Each profile saves its own protocol, base URL, and model. The API key is set separately below.
-              </p>
-              <KeySetup provider="custom" />
-            </div>
+            <CustomProviderSetup
+              profiles={customProfiles}
+              activeProfileId={activeCustomProfileId}
+              onActivate={handleActivateCustomProfile}
+              onConfigure={handleConfigureCustom}
+            />
           ) : (
             <KeySetup provider={provider} />
           )

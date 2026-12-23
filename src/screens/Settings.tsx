@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { AiProvider, Background, Settings as SettingsData, Theme, CustomProfile } from '../../shared/types';
+import type { AiProvider, Background, Settings as SettingsData, Theme, CustomProfile, IconName } from '../../shared/types';
 import { api } from '../api';
 import { BrandMark, Icon } from '../components/Icon';
 import { ScreenHead, Segmented, Toggle } from '../components/ui';
@@ -131,6 +131,7 @@ function CustomProfilesSection() {
   const { toast } = useStore();
   const [profiles, setProfiles] = useState<CustomProfile[]>([]);
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
+  const [keyStatus, setKeyStatus] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -143,6 +144,17 @@ function CustomProfilesSection() {
       if (mounted) {
         setProfiles(config.profiles);
         setActiveProfileId(config.activeProfileId);
+        // Check key status for each profile
+        Promise.all(
+          config.profiles.map(async (p) => {
+            const hasKey = await api.hasCustomProfileKey(p.id);
+            return [p.id, hasKey] as const;
+          })
+        ).then((results) => {
+          if (mounted) {
+            setKeyStatus(Object.fromEntries(results));
+          }
+        });
         setLoading(false);
       }
     }).catch(() => {
@@ -226,20 +238,6 @@ function CustomProfilesSection() {
     }
   };
 
-  const handleActivate = async (id: string) => {
-    setSaving('activate');
-    try {
-      const next = await api.setActiveCustomProfile(id);
-      setProfiles(next.profiles);
-      setActiveProfileId(next.activeProfileId);
-      toast('Active profile changed');
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not change active profile', 'err');
-    } finally {
-      setSaving(null);
-    }
-  };
-
   const handleSetKey = async (profileId: string, currentHasKey: boolean) => {
     const key = prompt(currentHasKey ? 'Enter new API key (leave blank to remove):' : 'Enter API key:');
     if (key === null) return; // User cancelled
@@ -269,6 +267,50 @@ function CustomProfilesSection() {
     setForm({ protocol: 'openai' });
   };
 
+  const handleTestConnection = async (profileId: string) => {
+    setSaving('test');
+    try {
+      const result = await api.testCustomProvider(profileId);
+      toast(`${result.status}: ${result.message}`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Test failed', 'err');
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const handleFetchModels = async (profileId: string) => {
+    setSaving('fetch');
+    try {
+      const result = await api.discoverCustomModels(profileId);
+      if (result.models.length > 0) {
+        toast(`Found ${result.models.length} models`);
+        // Pre-fill the first model if form doesn't have one
+        setForm((prev) => ({ ...prev, model: prev.model || result.models[0] }));
+      } else {
+        toast(result.error || 'No models found', 'err');
+      }
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not fetch models', 'err');
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const handleSetActive = async (profileId: string) => {
+    setSaving('active');
+    try {
+      const config = await api.setActiveCustomProfile(profileId);
+      setProfiles(config.profiles);
+      setActiveProfileId(config.activeProfileId);
+      toast('Active profile changed');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not change active profile', 'err');
+    } finally {
+      setSaving(null);
+    }
+  };
+
   if (loading) {
     return <div className="sy-center"><span className="spinner" />Loading custom providers</div>;
   }
@@ -286,51 +328,73 @@ function CustomProfilesSection() {
         <div className="card-w panel rise" style={{ marginBottom: 12 }}>
           <h4 style={{ margin: '0 0 12px' }}>{editingId === 'new' ? 'Add Profile' : 'Edit Profile'}</h4>
           <div className="sy-opt col" style={{ gap: 10 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <div>
-                <label className="input-label">ID</label>
-                <input
-                  className="input"
-                  value={form.id ?? ''}
-                  onChange={(e) => setForm({ ...form, id: e.target.value })}
-                  disabled={editingId !== 'new' || saving !== null}
-                  placeholder="my-local-llm"
-                />
-                <small>Unique identifier (cannot be changed after creation)</small>
-              </div>
-              <div>
-                <label className="input-label">Name</label>
-                <input
-                  className="input"
-                  value={form.name ?? ''}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  disabled={saving !== null}
-                  placeholder="My Local LLM"
-                />
-              </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+            <div>
+              <label className="input-label">ID</label>
+              <input
+                className="input"
+                value={form.id ?? ''}
+                onChange={(e) => setForm({ ...form, id: e.target.value })}
+                disabled={editingId !== 'new' || saving !== null}
+                placeholder="my-local-llm"
+              />
+              <small>Unique identifier (cannot be changed after creation)</small>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <div>
-                <label className="input-label">Protocol</label>
-                <Segmented<'openai' | 'anthropic'>
-                  label="Protocol"
-                  value={form.protocol ?? 'openai'}
-                  options={PROTOCOLS}
-                  onChange={(v) => setForm({ ...form, protocol: v })}
-                  disabled={saving !== null}
-                />
-              </div>
-              <div>
-                <label className="input-label">Model</label>
-                <input
-                  className="input"
-                  value={form.model ?? ''}
-                  onChange={(e) => setForm({ ...form, model: e.target.value })}
-                  disabled={saving !== null}
-                  placeholder={form.protocol === 'anthropic' ? 'claude-3-5-sonnet-20241022' : 'gpt-4o-mini'}
-                />
-              </div>
+            <div>
+              <label className="input-label">Name</label>
+              <input
+                className="input"
+                value={form.name ?? ''}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                disabled={saving !== null}
+                placeholder="My Local LLM"
+              />
             </div>
+            <div>
+              <label className="input-label">Icon</label>
+              <select
+                className="input"
+                value={(form.icon as IconName) ?? ''}
+                onChange={(e) => setForm({ ...form, icon: (e.target.value as IconName) || undefined })}
+                disabled={saving !== null}
+              >
+                <option value="">Default (auto)</option>
+                <option value="layers">Layers</option>
+                <option value="assist">Assistant</option>
+                <option value="chip">Chip</option>
+                <option value="cloud">Cloud</option>
+                <option value="globe">Globe</option>
+                <option value="code">Code</option>
+                <option value="spark">Spark</option>
+                <option value="bubbles">Bubbles</option>
+                <option value="lock">Lock</option>
+                <option value="search">Search</option>
+              </select>
+              <small>Visual icon for this provider (optional)</small>
+            </div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div>
+              <label className="input-label">Protocol</label>
+              <Segmented<'openai' | 'anthropic'>
+                label="Protocol"
+                value={form.protocol ?? 'openai'}
+                options={PROTOCOLS}
+                onChange={(v) => setForm({ ...form, protocol: v })}
+                disabled={saving !== null}
+              />
+            </div>
+            <div>
+              <label className="input-label">Model</label>
+              <input
+                className="input"
+                value={form.model ?? ''}
+                onChange={(e) => setForm({ ...form, model: e.target.value })}
+                disabled={saving !== null}
+                placeholder={form.protocol === 'anthropic' ? 'claude-3-5-sonnet-20241022' : 'gpt-4o-mini'}
+              />
+            </div>
+          </div>
             <div>
               <label className="input-label">Base URL</label>
               <input
@@ -342,6 +406,26 @@ function CustomProfilesSection() {
               />
               <small>The base URL of the API (e.g., http://localhost:11434/v1 for Ollama)</small>
             </div>
+            {editingId !== 'new' && (
+              <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => handleTestConnection(form.id!)}
+                  disabled={saving !== null || !form.baseUrl?.trim() || !form.model?.trim()}
+                >
+                  Test Connection
+                </button>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => handleFetchModels(form.id!)}
+                  disabled={saving !== null || !form.baseUrl?.trim()}
+                >
+                  Fetch Models
+                </button>
+              </div>
+            )}
             <div>
               <label className="input-label">Custom Headers (optional, JSON)</label>
               <textarea
@@ -387,65 +471,71 @@ function CustomProfilesSection() {
         </div>
       )}
 
-      {profiles.map((profile) => (
-        <div key={profile.id} className="card-w panel" style={{ marginBottom: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span className="chip-ico">
-              <Icon name={profile.protocol === 'openai' ? 'layers' : 'assist'} />
-            </span>
-            <div className="grow">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <b>{profile.name}</b>
-                <span className={`tag ${profile.protocol === 'openai' ? '' : 'warn'}`}>
-                  {profile.protocol === 'openai' ? 'OpenAI-compatible' : 'Anthropic-compatible'}
-                </span>
-                {activeProfileId === profile.id && (
-                  <span className="tag safe">Active</span>
-                )}
+      {profiles.map((profile) => {
+        const currentHasKey = keyStatus[profile.id] ?? false;
+        return (
+          <div key={profile.id} className="card-w panel" style={{ marginBottom: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span className="chip-ico">
+                <Icon name={profile.icon ?? (profile.protocol === 'openai' ? 'layers' : 'assist')} />
+              </span>
+              <div className="grow">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <b>{profile.name}</b>
+                  <span className={`tag ${profile.protocol === 'openai' ? '' : 'warn'}`}>
+                    {profile.protocol === 'openai' ? 'OpenAI-compatible' : 'Anthropic-compatible'}
+                  </span>
+                  {activeProfileId === profile.id && (
+                    <span className="tag safe">Active</span>
+                  )}
+                </div>
+                <small style={{ display: 'block', marginTop: 4 }}>
+                  {profile.baseUrl} · Model: {profile.model}
+                </small>
+                <small style={{ display: 'block', marginTop: 2 }}>
+                  API Key: {currentHasKey ? '✓ Configured' : '✗ Not set'}
+                </small>
               </div>
-              <small>
-                {profile.baseUrl} · Model: {profile.model}
-              </small>
-            </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              {activeProfileId !== profile.id && (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                {activeProfileId !== profile.id && (
+                  <button
+                    type="button"
+                    className="btn small"
+                    onClick={() => handleSetActive(profile.id)}
+                    disabled={saving !== null}
+                  >
+                    Set Active
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn small"
-                  onClick={() => handleActivate(profile.id)}
+                  onClick={() => startEdit(profile)}
                   disabled={saving !== null}
                 >
-                  Make Active
+                  <Icon name="search" /> Edit
                 </button>
-              )}
-              <button
-                type="button"
-                className="btn small ghost"
-                onClick={() => startEdit(profile)}
-                disabled={saving !== null}
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                className="btn small ghost"
-                onClick={() => handleSetKey(profile.id, false)}
-                disabled={saving !== null}
-              >
-                Set Key
-              </button>
-              <button
-                type="button"
-                className="btn small ghost danger"
-                onClick={() => handleDelete(profile.id)}
-                disabled={saving !== null}
-              >
-                Delete
-              </button>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => handleSetKey(profile.id, currentHasKey)}
+                  disabled={saving !== null}
+                >
+                  <Icon name={currentHasKey ? 'lock' : 'plus'} /> {currentHasKey ? 'Change Key' : 'Add Key'}
+                </button>
+                <button
+                  type="button"
+                  className="btn small danger"
+                  onClick={() => handleDelete(profile.id)}
+                  disabled={saving !== null}
+                >
+                  <Icon name="trash" />
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

@@ -128,6 +128,8 @@ export interface CustomProfile {
   id: string;
   /** Human-readable name shown in the UI. */
   name: string;
+  /** Optional icon to represent this provider visually. Uses the app's IconName set. */
+  icon?: IconName;
   /** Protocol family: 'openai' or 'anthropic'. */
   protocol: AiProtocol;
   /** Base URL of the API (e.g., 'https://api.openai.com/v1', 'http://localhost:11434/v1'). */

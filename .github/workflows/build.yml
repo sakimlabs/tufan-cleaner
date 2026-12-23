@@ -56,6 +56,14 @@ jobs:
 
       - run: npm ci
 
+      - name: TypeScript validation
+        run: npm run typecheck
+        shell: bash
+
+      - name: Run tests
+        run: npx vitest run --coverage
+        shell: bash
+
       # bash on Windows too: PowerShell's npm.ps1 shim swallows the `--` separator
       - name: Create multi-size .ico (Windows)
         if: runner.os == 'Windows'

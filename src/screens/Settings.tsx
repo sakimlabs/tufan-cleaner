@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { AiProvider, Background, Settings as SettingsData, Theme, CustomProfile } from '../../shared/types';
+import type { AiProvider, Background, Settings as SettingsData, Theme, CustomProfile, IconName } from '../../shared/types';
 import { api } from '../api';
 import { BrandMark, Icon } from '../components/Icon';
 import { ScreenHead, Segmented, Toggle } from '../components/ui';
@@ -127,6 +127,11 @@ const PROTOCOLS: { value: 'openai' | 'anthropic'; label: string }[] = [
   { value: 'anthropic', label: 'Anthropic-compatible' },
 ];
 
+const PROTOCOL_ICONS: Record<'openai' | 'anthropic', IconName> = {
+  openai: 'layers',
+  anthropic: 'assist',
+};
+
 function CustomProfilesSection() {
   const { toast } = useStore();
   const [profiles, setProfiles] = useState<CustomProfile[]>([]);
@@ -138,6 +143,8 @@ function CustomProfilesSection() {
   const [form, setForm] = useState<Partial<CustomProfile>>({ protocol: 'openai' });
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [showKey, setShowKey] = useState(false);
+  const [testingId, setTestingId] = useState<string | null>(null);
+  const [testResult, setTestResult] = useState<Record<string, { status: string; message: string }>>({});
 
   // Load profiles on mount
   useEffect(() => {
@@ -165,16 +172,36 @@ function CustomProfilesSection() {
     return () => { mounted = false; };
   }, []);
 
+  const generateId = (name: string) => {
+    return name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .substring(0, 32);
+  };
+
   const handleAdd = async () => {
     const errors: string[] = [];
-    if (!form.id?.trim()) errors.push('ID is required.');
     if (!form.name?.trim()) errors.push('Name is required.');
     if (!form.baseUrl?.trim()) errors.push('Base URL is required.');
     else {
       try { new URL(form.baseUrl); } catch { errors.push('Base URL must be a valid URL.'); }
     }
     if (!form.model?.trim()) errors.push('Model is required.');
-    if (profiles.some((p) => p.id === form.id)) errors.push('A profile with this ID already exists.');
+
+    const profileId = generateId(form.name || '');
+    if (profiles.some((p) => p.id === profileId)) {
+      // Append a suffix if collision
+      let suffix = 2;
+      let newId = `${profileId}-${suffix}`;
+      while (profiles.some((p) => p.id === newId)) {
+        suffix++;
+        newId = `${profileId}-${suffix}`;
+      }
+      form.id = newId;
+    } else {
+      form.id = profileId;
+    }
 
     if (errors.length > 0) {
       toast(errors.join(' '), 'err');
@@ -183,10 +210,24 @@ function CustomProfilesSection() {
 
     setSaving('add');
     try {
-      const next = await api.addCustomProfile(form as CustomProfile);
+      const profileData = {
+        id: form.id!,
+        name: form.name!.trim(),
+        protocol: form.protocol!,
+        baseUrl: form.baseUrl!.trim(),
+        model: form.model!.trim(),
+      } as CustomProfile;
+
+      const next = await api.addCustomProfile(profileData);
       setProfiles(next.profiles);
       setActiveProfileId(next.activeProfileId);
+      // Save API key if provided
+      if (apiKeyInput.trim()) {
+        await api.setCustomProfileKey(profileData.id, apiKeyInput.trim());
+      }
       setForm({ protocol: 'openai' });
+      setApiKeyInput('');
+      setShowKey(false);
       setEditingId(null);
       toast('Profile added');
     } catch (e) {
@@ -212,11 +253,31 @@ function CustomProfilesSection() {
 
     setSaving('update');
     try {
-      const next = await api.updateCustomProfile(id, form);
+      const profileData = {
+        id,
+        name: form.name!.trim(),
+        protocol: form.protocol!,
+        baseUrl: form.baseUrl!.trim(),
+        model: form.model!.trim(),
+      } as CustomProfile;
+
+      const next = await api.updateCustomProfile(id, profileData);
       setProfiles(next.profiles);
       setActiveProfileId(next.activeProfileId);
+      // Update API key if provided (empty means keep existing, null means remove)
+      if (apiKeyInput.trim()) {
+        await api.setCustomProfileKey(id, apiKeyInput.trim());
+      } else if (editingId !== 'new' && !apiKeyInput && keyStatus[id]) {
+        // User explicitly cleared the field - remove the key
+        const shouldRemove = confirm('Remove the API key for this profile?');
+        if (shouldRemove) {
+          await api.setCustomProfileKey(id, null);
+        }
+      }
       setEditingId(null);
       setForm({ protocol: 'openai' });
+      setApiKeyInput('');
+      setShowKey(false);
       toast('Profile updated');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not update profile', 'err');
@@ -240,20 +301,6 @@ function CustomProfilesSection() {
     }
   };
 
-  const handleSetKey = async (profileId: string, currentHasKey: boolean) => {
-    const key = prompt(currentHasKey ? 'Enter new API key (leave blank to remove):' : 'Enter API key:');
-    if (key === null) return; // User cancelled
-    setSaving('key');
-    try {
-      await api.setCustomProfileKey(profileId, key.trim() || null);
-      toast(key.trim() ? 'API key saved' : 'API key removed');
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not update API key', 'err');
-    } finally {
-      setSaving(null);
-    }
-  };
-
   const startEdit = async (profile: CustomProfile) => {
     setForm({ ...profile });
     setEditingId(profile.id);
@@ -268,6 +315,7 @@ function CustomProfilesSection() {
     setEditingId('new');
     setApiKeyInput('');
     setShowKey(false);
+    setTestResult({});
   };
 
   const cancelEdit = () => {
@@ -275,17 +323,21 @@ function CustomProfilesSection() {
     setForm({ protocol: 'openai' });
     setApiKeyInput('');
     setShowKey(false);
+    setTestResult({});
   };
 
   const handleTestConnection = async (profileId: string) => {
-    setSaving('test');
+    setTestingId(profileId);
     try {
       const result = await api.testCustomProvider(profileId);
+      setTestResult((prev) => ({ ...prev, [profileId]: result }));
       toast(`${result.status}: ${result.message}`);
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Test failed', 'err');
+      const errMsg = e instanceof Error ? e.message : 'Test failed';
+      setTestResult((prev) => ({ ...prev, [profileId]: { status: 'Error', message: errMsg } }));
+      toast(errMsg, 'err');
     } finally {
-      setSaving(null);
+      setTestingId(null);
     }
   };
 
@@ -337,54 +389,24 @@ function CustomProfilesSection() {
       {editingId && (
         <div className="card-w panel rise" style={{ marginBottom: 12 }}>
           <h4 style={{ margin: '0 0 12px' }}>{editingId === 'new' ? 'Add Profile' : 'Edit Profile'}</h4>
-          <div className="sy-opt col" style={{ gap: 10 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+          <div className="sy-opt col" style={{ gap: 12 }}>
+            {/* 1. Provider Name */}
             <div>
-              <label className="input-label">ID</label>
-              <input
-                className="input"
-                value={form.id ?? ''}
-                onChange={(e) => setForm({ ...form, id: e.target.value })}
-                disabled={editingId !== 'new' || saving !== null}
-                placeholder="my-local-llm"
-              />
-              <small>Unique identifier (cannot be changed after creation)</small>
-            </div>
-            <div>
-              <label className="input-label">Name</label>
+              <label className="input-label">Provider Name <span style={{ color: 'var(--accent)' }}>*</span></label>
               <input
                 className="input"
                 value={form.name ?? ''}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 disabled={saving !== null}
-                placeholder="My Local LLM"
+                placeholder="e.g., FreeLLMAPI"
+                autoFocus
               />
+              <small>Display name for this provider</small>
             </div>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+
+            {/* 2. Base URL */}
             <div>
-              <label className="input-label">Protocol</label>
-              <Segmented<'openai' | 'anthropic'>
-                label="Protocol"
-                value={form.protocol ?? 'openai'}
-                options={PROTOCOLS}
-                onChange={(v) => setForm({ ...form, protocol: v })}
-                disabled={saving !== null}
-              />
-            </div>
-            <div>
-              <label className="input-label">Model</label>
-              <input
-                className="input"
-                value={form.model ?? ''}
-                onChange={(e) => setForm({ ...form, model: e.target.value })}
-                disabled={saving !== null}
-                placeholder={form.protocol === 'anthropic' ? 'claude-3-5-sonnet-20241022' : 'gpt-4o-mini'}
-              />
-            </div>
-          </div>
-            <div>
-              <label className="input-label">Base URL</label>
+              <label className="input-label">Base URL <span style={{ color: 'var(--accent)' }}>*</span></label>
               <input
                 className="input"
                 value={form.baseUrl ?? ''}
@@ -392,58 +414,92 @@ function CustomProfilesSection() {
                 disabled={saving !== null}
                 placeholder={form.protocol === 'anthropic' ? 'https://api.anthropic.com' : 'https://api.openai.com/v1'}
               />
-              <small>The base URL of the API (e.g., http://localhost:11434/v1 for Ollama)</small>
+              <small>The base URL of the API (e.g., http://192.168.166.70:31415/v1 for FreeLLMAPI)</small>
             </div>
-            {editingId !== 'new' && (
-              <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+
+            {/* 3. API Key (Optional) */}
+            <div>
+              <label className="input-label">API Key <span style={{ color: 'var(--text-muted)' }}>(Optional)</span></label>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  className="input grow"
+                  type={showKey ? 'text' : 'password'}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="Leave empty for authentication-free endpoints"
+                  value={apiKeyInput}
+                  onChange={(e) => setApiKeyInput(e.target.value)}
+                  disabled={saving !== null}
+                  aria-label="API Key (Optional)"
+                />
                 <button
                   type="button"
                   className="btn small"
-                  onClick={() => handleTestConnection(form.id!)}
-                  disabled={saving !== null || !form.baseUrl?.trim() || !form.model?.trim()}
+                  onClick={() => setShowKey(!showKey)}
+                  disabled={saving !== null}
+                  aria-label={showKey ? 'Hide API key' : 'Show API key'}
                 >
-                  Test Connection
-                </button>
-                <button
-                  type="button"
-                  className="btn small"
-                  onClick={() => handleFetchModels(form.id!)}
-                  disabled={saving !== null || !form.baseUrl?.trim()}
-                >
-                  Fetch Models
+                  <Icon name={showKey ? 'eye-off' : 'eye'} />
                 </button>
               </div>
-            )}
-            {editingId !== 'new' && (
+              <small style={{ marginTop: 4, color: 'var(--text-muted)' }}>
+                {editingId !== 'new' && keyStatus[editingId]
+                  ? 'Key is configured. Leave blank to keep current key. Clear field and save to remove.'
+                  : 'Optional. Only required if the endpoint needs authentication.'}
+              </small>
+            </div>
+
+            {/* 4. Protocol & Model Selection */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div>
-                <label className="input-label">API Key</label>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <input
-                    className="input grow"
-                    type={showKey ? 'text' : 'password'}
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder="Enter your API key"
-                    value={apiKeyInput}
-                    onChange={(e) => setApiKeyInput(e.target.value)}
-                    disabled={saving !== null}
-                    aria-label="API Key"
-                  />
-                  <button
-                    type="button"
-                    className="btn small"
-                    onClick={() => setShowKey(!showKey)}
-                    disabled={saving !== null}
-                    aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                  >
-                    <Icon name={showKey ? 'eye-off' : 'eye'} />
-                  </button>
-                </div>
-                <small style={{ marginTop: 4, color: 'var(--text-muted)' }}>
-                  {keyStatus[editingId] ? 'Key is configured. Leave blank to keep current key.' : 'Enter your API key to save.'}
-                </small>
+                <label className="input-label">Protocol</label>
+                <Segmented<'openai' | 'anthropic'>
+                  label="Protocol"
+                  value={form.protocol ?? 'openai'}
+                  options={PROTOCOLS}
+                  onChange={(v) => setForm({ ...form, protocol: v })}
+                  disabled={saving !== null}
+                />
               </div>
-            )}
+              <div>
+                <label className="input-label">Model <span style={{ color: 'var(--accent)' }}>*</span></label>
+                <input
+                  className="input"
+                  value={form.model ?? ''}
+                  onChange={(e) => setForm({ ...form, model: e.target.value })}
+                  disabled={saving !== null}
+                  placeholder={form.protocol === 'anthropic' ? 'claude-3-5-sonnet-20241022' : 'gpt-4o-mini'}
+                />
+                <small>Model identifier (use Fetch Models to auto-discover)</small>
+              </div>
+            </div>
+
+            {/* 5. Test Connection & Fetch Models */}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn small"
+                onClick={() => handleFetchModels(editingId === 'new' ? form.id! : editingId!)}
+                disabled={saving !== null || !form.baseUrl?.trim()}
+              >
+                <Icon name="search" /> Fetch Models
+              </button>
+              <button
+                type="button"
+                className={testingId ? 'btn small loading' : 'btn small'}
+                onClick={() => handleTestConnection(editingId === 'new' ? form.id! : editingId!)}
+                disabled={saving !== null || !form.baseUrl?.trim() || !form.model?.trim() || testingId !== null}
+              >
+                {testingId ? <span className="spinner on-ink" style={{ width: 14, height: 14 }} /> : <><Icon name="wifi" /> Test Connection</>}
+              </button>
+              {testResult[editingId === 'new' ? form.id! : editingId!] && (
+                <span className="test-status" style={{ alignSelf: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
+                  Last test: {testResult[editingId === 'new' ? form.id! : editingId!].status}
+                </span>
+              )}
+            </div>
+
+            {/* 6. Save / Cancel */}
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
               <button type="button" className="btn ghost" onClick={cancelEdit} disabled={saving !== null}>
                 Cancel
@@ -452,9 +508,9 @@ function CustomProfilesSection() {
                 type="button"
                 className="btn primary"
                 onClick={() => editingId === 'new' ? handleAdd() : handleUpdate(editingId!)}
-                disabled={saving !== null}
+                disabled={saving !== null || !form.name?.trim() || !form.baseUrl?.trim() || !form.model?.trim()}
               >
-                {saving ? <span className="spinner on-ink" style={{ width: 14, height: 14 }} /> : (editingId === 'new' ? 'Add' : 'Save')}
+                {saving ? <span className="spinner on-ink" style={{ width: 14, height: 14 }} /> : (editingId === 'new' ? 'Add Profile' : 'Save Changes')}
               </button>
             </div>
           </div>
@@ -473,13 +529,15 @@ function CustomProfilesSection() {
 
       {profiles.map((profile) => {
         const currentHasKey = keyStatus[profile.id] ?? false;
+        const profileTestResult = testResult[profile.id];
+        const protocolIcon = PROTOCOL_ICONS[profile.protocol];
         return (
           <div key={profile.id} className="card-w panel" style={{ marginBottom: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <span className="chip-ico">
-                <Icon name={profile.protocol === 'openai' ? 'layers' : 'assist'} />
+                <Icon name={protocolIcon} />
               </span>
-              <div className="grow">
+              <div className="grow" style={{ minWidth: 200 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <b>{profile.name}</b>
                   <span className={`tag ${profile.protocol === 'openai' ? '' : 'warn'}`}>
@@ -489,23 +547,43 @@ function CustomProfilesSection() {
                     <span className="tag safe">Active</span>
                   )}
                 </div>
-                <small style={{ display: 'block', marginTop: 4 }}>
-                  {profile.baseUrl} · Model: {profile.model}
+                <small style={{ display: 'block', marginTop: 4, color: 'var(--text-muted)' }}>
+                  {profile.baseUrl}
                 </small>
                 <small style={{ display: 'block', marginTop: 2 }}>
-                  API Key: {currentHasKey ? '✓ Configured' : '✗ Not set'}
+                  <strong>Model:</strong> {profile.model}
                 </small>
+                <small style={{ display: 'block', marginTop: 2 }}>
+                  <strong>API Key:</strong>{' '}
+                  {currentHasKey ? (
+                    <span style={{ color: 'var(--success)' }}>✓ Configured</span>
+                  ) : (
+                    <span style={{ color: 'var(--text-muted)' }}>Not required / Not configured</span>
+                  )}
+                </small>
+                {profileTestResult && (
+                  <small style={{ display: 'block', marginTop: 2 }}>
+                    <strong>Last test:</strong>{' '}
+                    <span style={{ color: profileTestResult.status === 'Success' ? 'var(--success)' : 'var(--error)' }}>
+                      {profileTestResult.status}: {profileTestResult.message}
+                    </span>
+                  </small>
+                )}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                {activeProfileId !== profile.id && (
+                {activeProfileId !== profile.id ? (
                   <button
                     type="button"
                     className="btn small"
                     onClick={() => handleSetActive(profile.id)}
                     disabled={saving !== null}
                   >
-                    Set Active
+                    <Icon name="check" /> Set Active
                   </button>
+                ) : (
+                  <span className="tag safe" style={{ cursor: 'default' }}>
+                    <Icon name="check" /> Active
+                  </span>
                 )}
                 <button
                   type="button"
@@ -513,15 +591,21 @@ function CustomProfilesSection() {
                   onClick={() => startEdit(profile)}
                   disabled={saving !== null}
                 >
-                  <Icon name="search" /> Edit
+                  <Icon name="edit" /> Edit
                 </button>
                 <button
                   type="button"
                   className="btn small"
-                  onClick={() => handleSetKey(profile.id, currentHasKey)}
-                  disabled={saving !== null}
+                  onClick={() => handleTestConnection(profile.id)}
+                  disabled={saving !== null || testingId === profile.id}
                 >
-                  <Icon name={currentHasKey ? 'lock' : 'plus'} /> {currentHasKey ? 'Change Key' : 'Add Key'}
+                  {testingId === profile.id ? (
+                    <span className="spinner on-ink" style={{ width: 14, height: 14 }} />
+                  ) : (
+                    <>
+                      <Icon name="wifi" /> Test
+                    </>
+                  )}
                 </button>
                 <button
                   type="button"

@@ -93,11 +93,12 @@ function KeySetup({ provider }: { provider: AiProvider }) {
   );
 }
 
-function CustomProviderSetup({ profiles, activeProfileId, onActivate, onConfigure }: {
+function CustomProviderSetup({ profiles, activeProfileId, onActivate, onConfigure, keyStatus }: {
   profiles: CustomProfile[];
   activeProfileId: string | null;
   onActivate: (id: string) => void;
   onConfigure: () => void;
+  keyStatus: Record<string, boolean>;
 }) {
   const activeProfile = profiles.find((p) => p.id === activeProfileId);
 
@@ -110,7 +111,7 @@ function CustomProviderSetup({ profiles, activeProfileId, onActivate, onConfigur
         <h3>Configure Custom Provider</h3>
         <p>
           Go to Settings → Custom Providers to add OpenAI-compatible or Anthropic-compatible endpoints.
-          Each profile saves its own protocol, base URL, and model. The API key is set separately below.
+          Each profile saves its own protocol, base URL, model, and optional API key.
         </p>
         <button type="button" className="btn primary" onClick={onConfigure}>
           <Icon name="plus" /> Add Profile
@@ -128,25 +129,40 @@ function CustomProviderSetup({ profiles, activeProfileId, onActivate, onConfigur
         <div className="grow">
           <h3>{activeProfile?.name ?? 'Custom Provider'}</h3>
           <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-            {activeProfile ? `${activeProfile.protocol === 'openai' ? 'OpenAI' : 'Anthropic'}-compatible · Model: ${activeProfile.model}` : 'No active profile'}
+            {activeProfile
+              ? `${activeProfile.protocol === 'openai' ? 'OpenAI' : 'Anthropic'}-compatible · Model: ${activeProfile.model}`
+              : 'No active profile'}
           </p>
         </div>
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-        {profiles.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            className={`btn small ${activeProfileId === p.id ? 'primary' : 'ghost'}`}
-            onClick={() => onActivate(p.id)}
-            disabled={activeProfileId === p.id}
-          >
-            <Icon name={p.protocol === 'openai' ? 'layers' : 'assist'} style={{ marginRight: 4 }} />
-            {p.name}
-          </button>
-        ))}
+        {profiles.map((p) => {
+          const hasKey = keyStatus[p.id] ?? false;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              className={`btn small ${activeProfileId === p.id ? 'primary' : 'ghost'}`}
+              onClick={() => onActivate(p.id)}
+              disabled={activeProfileId === p.id}
+            >
+              <Icon name={p.protocol === 'openai' ? 'layers' : 'assist'} style={{ marginRight: 4 }} />
+              {p.name}
+              <span
+                className="tag"
+                style={{
+                  marginLeft: 6,
+                  fontSize: 10,
+                  background: hasKey ? 'rgba(34,197,94,0.15)' : 'rgba(148,163,184,0.15)',
+                  color: hasKey ? 'var(--success)' : 'var(--text-muted)',
+                }}
+              >
+                {hasKey ? '✓ Key' : 'No Key'}
+              </span>
+            </button>
+          );
+        })}
       </div>
-      <KeySetup provider="custom" />
       <button type="button" className="sy-link" onClick={onConfigure}>
         <Icon name="gear" /> Manage Profiles in Settings
       </button>
@@ -166,6 +182,7 @@ export default function Assistant() {
   const [trashed, setTrashed] = useState<Set<string>>(() => new Set());
   const [customProfiles, setCustomProfiles] = useState<CustomProfile[]>([]);
   const [activeCustomProfileId, setActiveCustomProfileId] = useState<string | null>(null);
+  const [customKeyStatus, setCustomKeyStatus] = useState<Record<string, boolean>>({});
   const endRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const nextId = useRef(1);
@@ -188,6 +205,17 @@ export default function Assistant() {
       if (mounted) {
         setCustomProfiles(config.profiles);
         setActiveCustomProfileId(config.activeProfileId);
+        // Check key status for each profile
+        Promise.all(
+          config.profiles.map(async (p) => {
+            const hasKey = await api.hasCustomProfileKey(p.id);
+            return [p.id, hasKey] as const;
+          })
+        ).then((results) => {
+          if (mounted) {
+            setCustomKeyStatus(Object.fromEntries(results));
+          }
+        });
       }
     }).catch(() => {});
     return () => { mounted = false; };
@@ -198,6 +226,15 @@ export default function Assistant() {
       const config = await api.setActiveCustomProfile(profileId);
       setCustomProfiles(config.profiles);
       setActiveCustomProfileId(config.activeProfileId);
+      // Refresh key status
+      Promise.all(
+        config.profiles.map(async (p) => {
+          const hasKey = await api.hasCustomProfileKey(p.id);
+          return [p.id, hasKey] as const;
+        })
+      ).then((results) => {
+        setCustomKeyStatus(Object.fromEntries(results));
+      });
       toast('Active profile changed');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not change active profile', 'err');
@@ -353,6 +390,7 @@ export default function Assistant() {
               activeProfileId={activeCustomProfileId}
               onActivate={handleActivateCustomProfile}
               onConfigure={handleConfigureCustom}
+              keyStatus={customKeyStatus}
             />
           ) : (
             <KeySetup provider={provider} />

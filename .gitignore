@@ -6,3 +6,10 @@ Thumbs.db
 .claude/
 dist-electron/
 release/
+
+# Local build artifacts
+/artifacts-linux/
+/artifacts-windows/
+
+# Test coverage output
+/coverage/

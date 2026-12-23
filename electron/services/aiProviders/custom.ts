@@ -3,6 +3,26 @@ import { getCustomProfiles } from '../settings';
 import { getCustomProfileKey } from '../settings';
 
 /**
+ * Build authentication headers for a custom provider request.
+ * If apiKey is empty/null/undefined, returns empty headers (no Authorization).
+ * This ensures authentication-free endpoints work without sending dummy credentials.
+ */
+export function buildAuthHeaders(protocol: AiProtocol, apiKey: string | null | undefined): Record<string, string> {
+  if (!apiKey) return {};
+
+  if (protocol === 'openai') {
+    return { Authorization: `Bearer ${apiKey}` };
+  }
+
+  // Anthropic protocol
+  return {
+    'x-api-key': apiKey,
+    'anthropic-version': '2023-06-01',
+    'Content-Type': 'application/json',
+  };
+}
+
+/**
  * Normalize a Base URL: trim, ensure it's absolute, strip trailing slashes.
  * Never blindly append /v1 if the URL already contains a path segment.
  */
@@ -68,8 +88,7 @@ export async function discoverModels(profileId: string): Promise<{ models: strin
   const base = normalizeBaseUrl(profile.baseUrl, profile.protocol);
   const endpoint = `${base}/models`;
 
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+  const headers = { Accept: 'application/json', ...buildAuthHeaders(profile.protocol, apiKey) };
 
   try {
     const ctrl = new AbortController();
@@ -263,10 +282,7 @@ export async function askCustom(req: { apiKey: string; system: string; user: str
 
   const apiKey = await getCustomProfileKey(profile.id);
   const base = normalizeBaseUrl(profile.baseUrl, profile.protocol);
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  };
+  const headers = { 'Content-Type': 'application/json', Accept: 'application/json', ...buildAuthHeaders(profile.protocol, apiKey) };
 
   const userMsg = req.user; // Already contains system prompt + question + data
 
@@ -283,7 +299,6 @@ export async function askCustom(req: { apiKey: string; system: string; user: str
       response_format: { type: 'json_object' },
       stream: false,
     };
-    if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
 
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 60_000);
@@ -321,10 +336,8 @@ export async function askCustom(req: { apiKey: string; system: string; user: str
     stream: false,
     system: req.system,
   };
-  const anthropicHeaders: Record<string, string> = { ...headers };
-  if (apiKey) anthropicHeaders['x-api-key'] = apiKey;
-  anthropicHeaders['anthropic-version'] = '2023-06-01';
-  delete anthropicHeaders.Authorization;
+  // buildAuthHeaders already adds x-api-key, anthropic-version, and Content-Type for anthropic
+  const anthropicHeaders = { ...headers };
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 60_000);

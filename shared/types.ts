@@ -6,7 +6,7 @@ export type IconName =
   | 'user' | 'game' | 'down' | 'chip' | 'more' | 'check' | 'arrow' | 'heart' | 'chat' | 'gear'
   | 'trash' | 'folder' | 'photo' | 'video' | 'music' | 'doc' | 'code' | 'cloud' | 'mail' | 'globe'
   | 'layers' | 'lock' | 'power' | 'search' | 'close' | 'plus' | 'reveal' | 'spark' | 'warning' | 'clock'
-  | 'eye' | 'eye-off';
+  | 'eye' | 'eye-off' | 'glint' | 'wifi' | 'edit';
 
 export interface SystemInfo {
   platform: 'win32' | 'darwin' | 'linux';

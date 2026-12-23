@@ -123,7 +123,7 @@ function CustomProviderSetup({ profiles, activeProfileId, onActivate, onConfigur
     <section className="card-w panel sy-setup rise">
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
         <span className="sy-orb" style={{ width: 52, height: 52, borderRadius: 18 }}>
-          <Icon name={activeProfile?.icon ?? (activeProfile?.protocol === 'openai' ? 'layers' : 'assist')} />
+          <Icon name={activeProfile?.protocol === 'openai' ? 'layers' : 'assist'} />
         </span>
         <div className="grow">
           <h3>{activeProfile?.name ?? 'Custom Provider'}</h3>
@@ -141,7 +141,7 @@ function CustomProviderSetup({ profiles, activeProfileId, onActivate, onConfigur
             onClick={() => onActivate(p.id)}
             disabled={activeProfileId === p.id}
           >
-            <Icon name={p.icon ?? (p.protocol === 'openai' ? 'layers' : 'assist')} style={{ marginRight: 4 }} />
+            <Icon name={p.protocol === 'openai' ? 'layers' : 'assist'} style={{ marginRight: 4 }} />
             {p.name}
           </button>
         ))}

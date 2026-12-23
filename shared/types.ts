@@ -5,7 +5,8 @@ export type IconName =
   | 'scan' | 'broom' | 'shield' | 'gauge' | 'apps' | 'bubbles' | 'file' | 'dupes' | 'history' | 'assist'
   | 'user' | 'game' | 'down' | 'chip' | 'more' | 'check' | 'arrow' | 'heart' | 'chat' | 'gear'
   | 'trash' | 'folder' | 'photo' | 'video' | 'music' | 'doc' | 'code' | 'cloud' | 'mail' | 'globe'
-  | 'layers' | 'lock' | 'power' | 'search' | 'close' | 'plus' | 'reveal' | 'spark' | 'warning' | 'clock';
+  | 'layers' | 'lock' | 'power' | 'search' | 'close' | 'plus' | 'reveal' | 'spark' | 'warning' | 'clock'
+  | 'eye' | 'eye-off';
 
 export interface SystemInfo {
   platform: 'win32' | 'darwin' | 'linux';
@@ -128,16 +129,12 @@ export interface CustomProfile {
   id: string;
   /** Human-readable name shown in the UI. */
   name: string;
-  /** Optional icon to represent this provider visually. Uses the app's IconName set. */
-  icon?: IconName;
   /** Protocol family: 'openai' or 'anthropic'. */
   protocol: AiProtocol;
   /** Base URL of the API (e.g., 'https://api.openai.com/v1', 'http://localhost:11434/v1'). */
   baseUrl: string;
   /** Model identifier to use for requests. */
   model: string;
-  /** Optional extra headers to send with each request (non-secret values only). */
-  headers?: Record<string, string>;
 }
 
 /** Internal credential entry for a custom profile (stored encrypted, never exposed to renderer). */

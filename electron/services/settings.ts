@@ -138,8 +138,7 @@ async function loadCustomProfiles(): Promise<CustomProviderConfig> {
         typeof p.name === 'string' &&
         (p.protocol === 'openai' || p.protocol === 'anthropic') &&
         typeof p.baseUrl === 'string' &&
-        typeof p.model === 'string' &&
-        (!p.headers || isRecord(p.headers))
+        typeof p.model === 'string'
       );
     }
     if (typeof raw.activeProfileId === 'string' || raw.activeProfileId === null) {

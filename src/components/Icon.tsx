@@ -45,6 +45,8 @@ const SPRITE = `
 <symbol id="i-spark" viewBox="0 0 24 24"><path class="d" d="M12 2.5c.9 5.2 4.3 8.6 9.5 9.5-5.2.9-8.6 4.3-9.5 9.5-.9-5.2-4.3-8.6-9.5-9.5 5.2-.9 8.6-4.3 9.5-9.5z"/></symbol>
 <symbol id="i-warning" viewBox="0 0 24 24"><path class="f" d="M10.3 4.5a2 2 0 0 1 3.4 0l7.2 12.6a2 2 0 0 1-1.7 3H4.8a2 2 0 0 1-1.7-3z"/><path class="s" d="M10.3 4.5a2 2 0 0 1 3.4 0l7.2 12.6a2 2 0 0 1-1.7 3H4.8a2 2 0 0 1-1.7-3z"/><path class="s" d="M12 9.5v4"/><circle class="d" cx="12" cy="16.6" r="1.1"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle class="f" cx="12" cy="12" r="8.5"/><circle class="s" cx="12" cy="12" r="8.5"/><path class="s" d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path class="f" d="M12 4.5c-5.5 0-9.5 3.8-9.5 8.5s4 8.5 9.5 8.5 9.5-3.8 9.5-8.5-4-8.5-9.5-8.5z"/><path class="s" d="M12 4.5c-5.5 0-9.5 3.8-9.5 8.5s4 8.5 9.5 8.5 9.5-3.8 9.5-8.5-4-8.5-9.5-8.5z"/><circle class="f" cx="12" cy="13" r="3.5"/><circle class="s" cx="12" cy="13" r="3.5"/><circle class="d" cx="12" cy="13" r="1.5"/></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24"><path class="f" d="M12 4.5c-5.5 0-9.5 3.8-9.5 8.5s4 8.5 9.5 8.5 9.5-3.8 9.5-8.5-4-8.5-9.5-8.5z"/><path class="s" d="M12 4.5c-5.5 0-9.5 3.8-9.5 8.5s4 8.5 9.5 8.5 9.5-3.8 9.5-8.5-4-8.5-9.5-8.5z"/><path class="s" d="M12 13c-3.9 0-7 2.5-7.7 5.8 M12 13c3.9 0 7 2.5 7.7 5.8"/><path class="s" d="M3.5 3.5l17 17"/></symbol>
 `;
 
 /** Mount once at the app root; every <Icon> references these symbols. */
@@ -65,12 +67,11 @@ export function Icon({ name, size, style, className }: { name: IconName; size?: 
   );
 }
 
-/** The four-point "glint" brand mark. */
+/** The Tufan Cleaner brand mark — uses the broom icon from the sprite. */
 export function BrandMark({ size = 30 }: { size?: number }) {
   return (
-    <svg className="brand-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M16 2c1.2 7.4 6.6 12.8 14 14-7.4 1.2-12.8 6.6-14 14-1.2-7.4-6.6-12.8-14-14C9.4 14.8 14.8 9.4 16 2z" fill="url(#g-brand)" />
-      <circle cx="25" cy="7" r="2.4" fill="#ffb547" />
+    <svg className="brand-mark" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <use href="#i-broom" />
     </svg>
   );
 }

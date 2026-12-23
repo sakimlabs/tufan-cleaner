@@ -50,14 +50,6 @@ export function validateCustomProfile(p: CustomProfile): string[] {
   }
   if (!p.model.trim()) errors.push('Model ID is required.');
   if (p.model.length > 200) errors.push('Model ID is too long.');
-  if (p.headers) {
-    for (const [k, v] of Object.entries(p.headers)) {
-      if (!k.trim() || typeof v !== 'string') {
-        errors.push('All custom header values must be non-empty strings.');
-        break;
-      }
-    }
-  }
   return errors;
 }
 
@@ -78,7 +70,6 @@ export async function discoverModels(profileId: string): Promise<{ models: strin
 
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
-  if (profile.headers) Object.assign(headers, profile.headers);
 
   try {
     const ctrl = new AbortController();
@@ -154,7 +145,6 @@ export async function testConnection(profileId: string): Promise<TestResult> {
       Accept: 'application/json',
     };
     if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
-    if (profile.headers) Object.assign(headers, profile.headers);
 
     const body = {
       model: profile.model,
@@ -209,7 +199,6 @@ export async function testConnection(profileId: string): Promise<TestResult> {
     if (apiKey) headers['x-api-key'] = apiKey;
     headers['anthropic-version'] = '2023-06-01';
     // Note: Do NOT use Authorization: Bearer for Anthropic
-    if (profile.headers) Object.assign(headers, profile.headers);
 
     const body = {
       model: profile.model,
@@ -278,7 +267,6 @@ export async function askCustom(req: { apiKey: string; system: string; user: str
     'Content-Type': 'application/json',
     Accept: 'application/json',
   };
-  if (profile.headers) Object.assign(headers, profile.headers);
 
   const userMsg = req.user; // Already contains system prompt + question + data
 

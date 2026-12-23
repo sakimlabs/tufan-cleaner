@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { AiProvider, Background, Settings as SettingsData, Theme, CustomProfile, IconName } from '../../shared/types';
+import type { AiProvider, Background, Settings as SettingsData, Theme, CustomProfile } from '../../shared/types';
 import { api } from '../api';
 import { BrandMark, Icon } from '../components/Icon';
 import { ScreenHead, Segmented, Toggle } from '../components/ui';
@@ -136,6 +136,8 @@ function CustomProfilesSection() {
   const [saving, setSaving] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<Partial<CustomProfile>>({ protocol: 'openai' });
+  const [apiKeyInput, setApiKeyInput] = useState('');
+  const [showKey, setShowKey] = useState(false);
 
   // Load profiles on mount
   useEffect(() => {
@@ -252,19 +254,27 @@ function CustomProfilesSection() {
     }
   };
 
-  const startEdit = (profile: CustomProfile) => {
+  const startEdit = async (profile: CustomProfile) => {
     setForm({ ...profile });
     setEditingId(profile.id);
+    setApiKeyInput('');
+    setShowKey(false);
+    const hasKey = await api.hasCustomProfileKey(profile.id);
+    setKeyStatus((prev) => ({ ...prev, [profile.id]: hasKey }));
   };
 
   const startAdd = () => {
     setForm({ protocol: 'openai' });
     setEditingId('new');
+    setApiKeyInput('');
+    setShowKey(false);
   };
 
   const cancelEdit = () => {
     setEditingId(null);
     setForm({ protocol: 'openai' });
+    setApiKeyInput('');
+    setShowKey(false);
   };
 
   const handleTestConnection = async (profileId: string) => {
@@ -350,28 +360,6 @@ function CustomProfilesSection() {
                 placeholder="My Local LLM"
               />
             </div>
-            <div>
-              <label className="input-label">Icon</label>
-              <select
-                className="input"
-                value={(form.icon as IconName) ?? ''}
-                onChange={(e) => setForm({ ...form, icon: (e.target.value as IconName) || undefined })}
-                disabled={saving !== null}
-              >
-                <option value="">Default (auto)</option>
-                <option value="layers">Layers</option>
-                <option value="assist">Assistant</option>
-                <option value="chip">Chip</option>
-                <option value="cloud">Cloud</option>
-                <option value="globe">Globe</option>
-                <option value="code">Code</option>
-                <option value="spark">Spark</option>
-                <option value="bubbles">Bubbles</option>
-                <option value="lock">Lock</option>
-                <option value="search">Search</option>
-              </select>
-              <small>Visual icon for this provider (optional)</small>
-            </div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div>
@@ -426,24 +414,36 @@ function CustomProfilesSection() {
                 </button>
               </div>
             )}
-            <div>
-              <label className="input-label">Custom Headers (optional, JSON)</label>
-              <textarea
-                className="input"
-                rows={3}
-                value={form.headers ? JSON.stringify(form.headers, null, 2) : ''}
-                onChange={(e) => {
-                  try {
-                    setForm({ ...form, headers: e.target.value ? JSON.parse(e.target.value) : undefined });
-                  } catch {
-                    // Invalid JSON, ignore
-                  }
-                }}
-                disabled={saving !== null}
-                placeholder='{ "Authorization": "Bearer custom-token", "X-Organization": "my-org" }'
-              />
-              <small>Extra headers to send with each request. For OpenAI-compatible: use "Authorization" with "Bearer key". For Anthropic-compatible: use "x-api-key".</small>
-            </div>
+            {editingId !== 'new' && (
+              <div>
+                <label className="input-label">API Key</label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    className="input grow"
+                    type={showKey ? 'text' : 'password'}
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="Enter your API key"
+                    value={apiKeyInput}
+                    onChange={(e) => setApiKeyInput(e.target.value)}
+                    disabled={saving !== null}
+                    aria-label="API Key"
+                  />
+                  <button
+                    type="button"
+                    className="btn small"
+                    onClick={() => setShowKey(!showKey)}
+                    disabled={saving !== null}
+                    aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                  >
+                    <Icon name={showKey ? 'eye-off' : 'eye'} />
+                  </button>
+                </div>
+                <small style={{ marginTop: 4, color: 'var(--text-muted)' }}>
+                  {keyStatus[editingId] ? 'Key is configured. Leave blank to keep current key.' : 'Enter your API key to save.'}
+                </small>
+              </div>
+            )}
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
               <button type="button" className="btn ghost" onClick={cancelEdit} disabled={saving !== null}>
                 Cancel
@@ -477,7 +477,7 @@ function CustomProfilesSection() {
           <div key={profile.id} className="card-w panel" style={{ marginBottom: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span className="chip-ico">
-                <Icon name={profile.icon ?? (profile.protocol === 'openai' ? 'layers' : 'assist')} />
+                <Icon name={profile.protocol === 'openai' ? 'layers' : 'assist'} />
               </span>
               <div className="grow">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

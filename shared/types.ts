@@ -114,15 +114,37 @@ export interface ProtectionStatus {
   notes: string[];
 }
 
-export type AiProvider = 'claude' | 'chatgpt';
+export type AiProvider = 'claude' | 'chatgpt' | 'custom';
+
 export type Background = 'mist' | 'grid' | 'dots' | 'grain';
 /** 'system' follows the OS light/dark setting live */
 export type Theme = 'light' | 'dark' | 'system';
+
+export type AiProtocol = 'openai' | 'anthropic';
+
+export interface CustomProfile {
+  id: string;
+  name: string;
+  protocol: AiProtocol;
+  baseUrl: string;
+  /** API key (encrypted at rest via safeStorage) */
+  apiKey?: string;
+  model: string;
+  /** Optional extra headers, e.g. for Ollama or self-hosted servers */
+  headers?: Record<string, string>;
+}
+
+export interface CustomProviderConfig {
+  profiles: CustomProfile[];
+  activeProfileId: string | null;
+}
 
 export interface Settings {
   aiProvider: AiProvider;
   hasClaudeKey: boolean;
   hasOpenAiKey: boolean;
+  hasCustomKey: boolean;
+  customProviderConfig?: CustomProviderConfig;
   background: Background;
   theme: Theme;
   largeFileMinMb: number;
@@ -197,8 +219,16 @@ export interface TufanCleanerApi {
   uninstallApp(id: string): Promise<{ ok: boolean; message: string }>;
   protection(): Promise<ProtectionStatus>;
   getSettings(): Promise<Settings>;
-  setSettings(patch: Partial<Omit<Settings, 'hasClaudeKey' | 'hasOpenAiKey'>>): Promise<Settings>;
+  setSettings(patch: Partial<Omit<Settings, 'hasClaudeKey' | 'hasOpenAiKey' | 'hasCustomKey'>>): Promise<Settings>;
   setApiKey(provider: AiProvider, key: string | null): Promise<Settings>;
+  getCustomProfiles(): Promise<CustomProviderConfig>;
+  setCustomProfiles(config: CustomProviderConfig): Promise<CustomProviderConfig>;
+  addCustomProfile(profile: CustomProfile): Promise<CustomProviderConfig>;
+  updateCustomProfile(id: string, updates: Partial<CustomProfile>): Promise<CustomProviderConfig>;
+  deleteCustomProfile(id: string): Promise<CustomProviderConfig>;
+  setActiveCustomProfile(id: string | null): Promise<CustomProviderConfig>;
+  testCustomProvider(profile: CustomProfile): Promise<{ status: string; message: string; latencyMs?: number }>;
+  discoverCustomModels(profile: CustomProfile): Promise<{ models: string[]; error?: string }>;
   askAi(question: string, context: AiContext): Promise<AiAdvice>;
   tipsProfile(): Promise<TipsProfile>;
   startTip(req: TipRequest): Promise<{ url: string }>;
@@ -211,7 +241,9 @@ export interface TufanCleanerApi {
 export const API_METHODS = [
   'system', 'disk', 'disks', 'fileIcons', 'scanJunk', 'cleanJunk', 'scanSpaces', 'scanLargeFiles', 'scanDuplicates', 'trashPaths',
   'revealPath', 'startupItems', 'setStartupItem', 'installedApps', 'uninstallApp', 'protection', 'getSettings',
-  'setSettings', 'setApiKey', 'askAi', 'tipsProfile', 'startTip', 'sendFeedback', 'openExternal',
+  'setSettings', 'setApiKey', 'getCustomProfiles', 'setCustomProfiles', 'addCustomProfile', 'updateCustomProfile', 'deleteCustomProfile', 'setActiveCustomProfile',
+  'testCustomProvider', 'discoverCustomModels',
+  'askAi', 'tipsProfile', 'startTip', 'sendFeedback', 'openExternal',
 ] as const satisfies readonly Exclude<keyof TufanCleanerApi, 'onProgress'>[];
 
 export type ApiMethod = (typeof API_METHODS)[number];

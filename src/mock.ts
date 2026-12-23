@@ -416,6 +416,7 @@ function initialSettings(): Settings {
     aiProvider: 'claude',
     hasClaudeKey: false,
     hasOpenAiKey: false,
+    hasCustomKey: false,
     background: 'mist',
     theme: 'system',
     largeFileMinMb: 500,
@@ -679,8 +680,54 @@ export function createMockApi(): TufanCleanerApi {
     async setApiKey(provider, key) {
       await wait(200, 500);
       const has = !!key && key.trim().length > 0;
-      settings = provider === 'claude' ? { ...settings, hasClaudeKey: has } : { ...settings, hasOpenAiKey: has };
+      if (provider === 'claude') settings = { ...settings, hasClaudeKey: has };
+      else if (provider === 'chatgpt') settings = { ...settings, hasOpenAiKey: has };
+      else if (provider === 'custom') settings = { ...settings, hasCustomKey: has };
       return { ...settings };
+    },
+
+    async getCustomProfiles() {
+      await wait(80, 200);
+      return { profiles: [], activeProfileId: null };
+    },
+
+    async setCustomProfiles(config) {
+      await wait(80, 250);
+      return config;
+    },
+
+    async addCustomProfile(profile) {
+      await wait(80, 250);
+      return { profiles: [profile], activeProfileId: profile.id };
+    },
+
+    async updateCustomProfile(_id, updates) {
+      await wait(80, 250);
+      return { profiles: [updates as any], activeProfileId: updates.id ?? null };
+    },
+
+    async deleteCustomProfile(_id) {
+      await wait(80, 250);
+      return { profiles: [], activeProfileId: null };
+    },
+
+    async setActiveCustomProfile(id) {
+      await wait(80, 250);
+      return { profiles: [], activeProfileId: id };
+    },
+
+    async testCustomProvider(_profile) {
+      await wait(300, 800);
+      // Simulate a successful connection test
+      return { status: 'success', message: 'Connection successful. Endpoint is compatible.', latencyMs: 120 };
+    },
+
+    async discoverCustomModels(profile) {
+      await wait(300, 800);
+      if (profile.protocol === 'openai') {
+        return { models: ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo', 'gpt-3.5-turbo'] };
+      }
+      return { models: [], error: 'Model discovery is only supported for OpenAI-compatible endpoints.' };
     },
 
     async askAi(question, context) {

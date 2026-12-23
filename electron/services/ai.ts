@@ -2,7 +2,8 @@ import os from 'node:os';
 import type { AiAdvice, AiContext, AiProvider } from '../../shared/types';
 import { askClaude } from './aiProviders/claude';
 import { askOpenAi } from './aiProviders/openai';
-import { getApiKey, getSettings } from './settings';
+import { askCustom } from './aiProviders/custom';
+import { getApiKey, getSettings, getCustomProfiles } from './settings';
 
 /** What every provider receives. Providers return the raw parsed JSON; this module validates it. */
 export interface ProviderRequest {
@@ -41,7 +42,7 @@ Reply with a single JSON object and nothing else, shaped like:
 "suggestions" may be empty. Each "reason" is one short sentence.`;
 
 const home = os.homedir();
-const sep = home.includes('\\') ? '\\' : '/';
+const sep = home.includes('\\\\') ? '\\\\' : '/';
 
 /** Replace the home directory with ~ so the account name is not sent to the provider. */
 function tildify(p: string): string {
@@ -55,7 +56,7 @@ function tildify(p: string): string {
 
 function untildify(p: string): string {
   if (p === '~') return home;
-  if (p.startsWith('~/') || p.startsWith('~\\')) return home + sep + p.slice(2).replace(/[\\/]/g, sep);
+  if (p.startsWith('~/') || p.startsWith('~\\\\')) return home + sep + p.slice(2).replace(/[\\\\/]/g, sep);
   return p;
 }
 
@@ -151,13 +152,23 @@ export async function askAi(question: string, context: AiContext): Promise<AiAdv
   if (q.length > MAX_QUESTION) throw new Error(`Please keep your question under ${MAX_QUESTION} characters.`);
 
   const { aiProvider } = await getSettings();
-  const apiKey = await getApiKey(aiProvider);
-  if (!apiKey) {
-    throw new Error(
-      aiProvider === 'claude'
-        ? 'Add your Claude API key in Settings to use the assistant.'
-        : 'Add your ChatGPT (OpenAI) API key in Settings to use the assistant.',
-    );
+
+  // For custom provider, validate there's an active profile instead of checking a global key
+  let apiKey: string | null | undefined;
+  if (aiProvider === 'custom') {
+    const customConfig = await getCustomProfiles();
+    if (!customConfig.activeProfileId || !customConfig.profiles.some((p) => p.id === customConfig.activeProfileId)) {
+      throw new Error('No custom AI profile is selected. Add and select a profile in Settings first.');
+    }
+  } else {
+    apiKey = await getApiKey(aiProvider);
+    if (!apiKey) {
+      throw new Error(
+        aiProvider === 'claude'
+          ? 'Add your Claude API key in Settings to use the assistant.'
+          : 'Add your ChatGPT (OpenAI) API key in Settings to use the assistant.',
+      );
+    }
   }
 
   const { data, known } = buildContext(context);
@@ -170,7 +181,11 @@ export async function askAi(question: string, context: AiContext): Promise<AiAdv
     '</tufan-cleaner_data>',
   ].join('\n');
 
-  const req: ProviderRequest = { apiKey, system: SYSTEM_PROMPT, user };
-  const raw = aiProvider === 'claude' ? await askClaude(req) : await askOpenAi(req);
+  // For custom, the apiKey in the request is a placeholder (the profile has the real key)
+  const req: ProviderRequest = { apiKey: aiProvider === 'custom' ? 'custom-profile' : apiKey ?? '', system: SYSTEM_PROMPT, user };
+  let raw: unknown;
+  if (aiProvider === 'claude') raw = await askClaude(req);
+  else if (aiProvider === 'chatgpt') raw = await askOpenAi(req);
+  else raw = await askCustom(req);
   return parseAdvice(raw, known, aiProvider);
 }

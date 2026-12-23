@@ -1,12 +1,12 @@
-import { useState } from 'react';
-import type { AiProvider, Background, Settings as SettingsData, Theme } from '../../shared/types';
+import { useState, useEffect } from 'react';
+import type { AiProvider, Background, Settings as SettingsData, Theme, CustomProfile } from '../../shared/types';
 import { api } from '../api';
 import { BrandMark, Icon } from '../components/Icon';
 import { ScreenHead, Segmented, Toggle } from '../components/ui';
 import { useStore } from '../state';
 import './system.css';
 
-type Patch = Partial<Omit<SettingsData, 'hasClaudeKey' | 'hasOpenAiKey'>>;
+type Patch = Partial<Omit<SettingsData, 'hasClaudeKey' | 'hasOpenAiKey' | 'hasCustomKey'>>;
 
 const BACKGROUNDS: { value: Background; label: string }[] = [
   { value: 'mist', label: 'Mist' },
@@ -27,6 +27,7 @@ type SizeOpt = (typeof SIZES)[number];
 const PROVIDERS: { id: AiProvider; name: string; keyUrl: string }[] = [
   { id: 'claude', name: 'Claude', keyUrl: 'https://console.anthropic.com/settings/keys' },
   { id: 'chatgpt', name: 'ChatGPT', keyUrl: 'https://platform.openai.com/api-keys' },
+  { id: 'custom', name: 'Custom', keyUrl: '' },
 ];
 
 const PLATFORM: Record<string, string> = { win32: 'Windows', darwin: 'macOS', linux: 'Linux' };
@@ -117,6 +118,312 @@ function KeyRow({ id, name, keyUrl, has }: { id: AiProvider; name: string; keyUr
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+const PROTOCOLS: { value: 'openai' | 'anthropic'; label: string }[] = [
+  { value: 'openai', label: 'OpenAI-compatible' },
+  { value: 'anthropic', label: 'Anthropic-compatible' },
+];
+
+function CustomProfilesSection() {
+  const { toast } = useStore();
+  const [profiles, setProfiles] = useState<CustomProfile[]>([]);
+  const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<Partial<CustomProfile>>({ protocol: 'openai' });
+
+  // Load profiles on mount
+  useEffect(() => {
+    let mounted = true;
+    api.getCustomProfiles().then((config) => {
+      if (mounted) {
+        setProfiles(config.profiles);
+        setActiveProfileId(config.activeProfileId);
+        setLoading(false);
+      }
+    }).catch(() => {
+      if (mounted) setLoading(false);
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  const handleAdd = async () => {
+    const errors: string[] = [];
+    if (!form.id?.trim()) errors.push('ID is required.');
+    if (!form.name?.trim()) errors.push('Name is required.');
+    if (!form.baseUrl?.trim()) errors.push('Base URL is required.');
+    else {
+      try { new URL(form.baseUrl); } catch { errors.push('Base URL must be a valid URL.'); }
+    }
+    if (!form.model?.trim()) errors.push('Model is required.');
+    if (profiles.some((p) => p.id === form.id)) errors.push('A profile with this ID already exists.');
+
+    if (errors.length > 0) {
+      toast(errors.join(' '), 'err');
+      return;
+    }
+
+    setSaving('add');
+    try {
+      const next = await api.addCustomProfile(form as CustomProfile);
+      setProfiles(next.profiles);
+      setActiveProfileId(next.activeProfileId);
+      setForm({ protocol: 'openai' });
+      setEditingId(null);
+      toast('Profile added');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not add profile', 'err');
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const handleUpdate = async (id: string) => {
+    const errors: string[] = [];
+    if (!form.name?.trim()) errors.push('Name is required.');
+    if (!form.baseUrl?.trim()) errors.push('Base URL is required.');
+    else {
+      try { new URL(form.baseUrl); } catch { errors.push('Base URL must be a valid URL.'); }
+    }
+    if (!form.model?.trim()) errors.push('Model is required.');
+
+    if (errors.length > 0) {
+      toast(errors.join(' '), 'err');
+      return;
+    }
+
+    setSaving('update');
+    try {
+      const next = await api.updateCustomProfile(id, form);
+      setProfiles(next.profiles);
+      setActiveProfileId(next.activeProfileId);
+      setEditingId(null);
+      setForm({ protocol: 'openai' });
+      toast('Profile updated');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not update profile', 'err');
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Delete this profile?')) return;
+    setSaving('delete');
+    try {
+      const next = await api.deleteCustomProfile(id);
+      setProfiles(next.profiles);
+      setActiveProfileId(next.activeProfileId);
+      toast('Profile deleted');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not delete profile', 'err');
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const handleActivate = async (id: string) => {
+    setSaving('activate');
+    try {
+      const next = await api.setActiveCustomProfile(id);
+      setProfiles(next.profiles);
+      setActiveProfileId(next.activeProfileId);
+      toast('Active profile changed');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not change active profile', 'err');
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const startEdit = (profile: CustomProfile) => {
+    setForm({ ...profile });
+    setEditingId(profile.id);
+  };
+
+  const startAdd = () => {
+    setForm({ protocol: 'openai' });
+    setEditingId('new');
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setForm({ protocol: 'openai' });
+  };
+
+  if (loading) {
+    return <div className="sy-center"><span className="spinner" />Loading custom providers</div>;
+  }
+
+  return (
+    <div className="sy-custom-profiles">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        <span className="grow" />
+        <button type="button" className="btn primary" onClick={startAdd} disabled={saving !== null}>
+          <Icon name="plus" /> Add Profile
+        </button>
+      </div>
+
+      {editingId && (
+        <div className="card-w panel rise" style={{ marginBottom: 12 }}>
+          <h4 style={{ margin: '0 0 12px' }}>{editingId === 'new' ? 'Add Profile' : 'Edit Profile'}</h4>
+          <div className="sy-opt col" style={{ gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div>
+                <label className="input-label">ID</label>
+                <input
+                  className="input"
+                  value={form.id ?? ''}
+                  onChange={(e) => setForm({ ...form, id: e.target.value })}
+                  disabled={editingId !== 'new' || saving !== null}
+                  placeholder="my-local-llm"
+                />
+                <small>Unique identifier (cannot be changed after creation)</small>
+              </div>
+              <div>
+                <label className="input-label">Name</label>
+                <input
+                  className="input"
+                  value={form.name ?? ''}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  disabled={saving !== null}
+                  placeholder="My Local LLM"
+                />
+              </div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div>
+                <label className="input-label">Protocol</label>
+                <Segmented<'openai' | 'anthropic'>
+                  label="Protocol"
+                  value={form.protocol ?? 'openai'}
+                  options={PROTOCOLS}
+                  onChange={(v) => setForm({ ...form, protocol: v })}
+                  disabled={saving !== null}
+                />
+              </div>
+              <div>
+                <label className="input-label">Model</label>
+                <input
+                  className="input"
+                  value={form.model ?? ''}
+                  onChange={(e) => setForm({ ...form, model: e.target.value })}
+                  disabled={saving !== null}
+                  placeholder={form.protocol === 'anthropic' ? 'claude-3-5-sonnet-20241022' : 'gpt-4o-mini'}
+                />
+              </div>
+            </div>
+            <div>
+              <label className="input-label">Base URL</label>
+              <input
+                className="input"
+                value={form.baseUrl ?? ''}
+                onChange={(e) => setForm({ ...form, baseUrl: e.target.value })}
+                disabled={saving !== null}
+                placeholder={form.protocol === 'anthropic' ? 'https://api.anthropic.com' : 'https://api.openai.com/v1'}
+              />
+              <small>The base URL of the API (e.g., http://localhost:11434/v1 for Ollama)</small>
+            </div>
+            <div>
+              <label className="input-label">Custom Headers (optional, JSON)</label>
+              <textarea
+                className="input"
+                rows={3}
+                value={form.headers ? JSON.stringify(form.headers, null, 2) : ''}
+                onChange={(e) => {
+                  try {
+                    setForm({ ...form, headers: e.target.value ? JSON.parse(e.target.value) : undefined });
+                  } catch {
+                    // Invalid JSON, ignore
+                  }
+                }}
+                disabled={saving !== null}
+                placeholder='{ "Authorization": "Bearer custom-token", "X-Organization": "my-org" }'
+              />
+              <small>Extra headers to send with each request. For OpenAI-compatible: use "Authorization" with "Bearer key". For Anthropic-compatible: use "x-api-key".</small>
+            </div>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
+              <button type="button" className="btn ghost" onClick={cancelEdit} disabled={saving !== null}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => editingId === 'new' ? handleAdd() : handleUpdate(editingId!)}
+                disabled={saving !== null}
+              >
+                {saving ? <span className="spinner on-ink" style={{ width: 14, height: 14 }} /> : (editingId === 'new' ? 'Add' : 'Save')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {profiles.length === 0 && !editingId && (
+        <div className="card-w panel sy-center" style={{ padding: 24 }}>
+          <Icon name="layers" style={{ fontSize: 32, opacity: 0.4, marginBottom: 8 }} />
+          <p style={{ margin: '0 0 12px', color: 'var(--text-muted)' }}>No custom profiles yet</p>
+          <button type="button" className="btn primary" onClick={startAdd}>
+            <Icon name="plus" /> Add your first profile
+          </button>
+        </div>
+      )}
+
+      {profiles.map((profile) => (
+        <div key={profile.id} className="card-w panel" style={{ marginBottom: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span className="chip-ico">
+              <Icon name={profile.protocol === 'openai' ? 'layers' : 'assist'} />
+            </span>
+            <div className="grow">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <b>{profile.name}</b>
+                <span className={`tag ${profile.protocol === 'openai' ? '' : 'warn'}`}>
+                  {profile.protocol === 'openai' ? 'OpenAI-compatible' : 'Anthropic-compatible'}
+                </span>
+                {activeProfileId === profile.id && (
+                  <span className="tag safe">Active</span>
+                )}
+              </div>
+              <small>
+                {profile.baseUrl} · Model: {profile.model}
+              </small>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {activeProfileId !== profile.id && (
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => handleActivate(profile.id)}
+                  disabled={saving !== null}
+                >
+                  Make Active
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn small ghost"
+                onClick={() => startEdit(profile)}
+                disabled={saving !== null}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                className="btn small ghost danger"
+                onClick={() => handleDelete(profile.id)}
+                disabled={saving !== null}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -258,11 +565,30 @@ export default function Settings() {
             />
           </div>
           {PROVIDERS.map((p) => (
-            <KeyRow key={p.id} id={p.id} name={p.name} keyUrl={p.keyUrl} has={p.id === 'claude' ? settings.hasClaudeKey : settings.hasOpenAiKey} />
+            <KeyRow
+              key={p.id}
+              id={p.id}
+              name={p.name}
+              keyUrl={p.keyUrl}
+              has={p.id === 'claude' ? settings.hasClaudeKey : p.id === 'chatgpt' ? settings.hasOpenAiKey : settings.hasCustomKey}
+            />
           ))}
           <p className="sy-privacy" style={{ margin: '8px 0 0' }}>
             <Icon name="shield" />
             Only file names, paths and sizes are shared — never file contents.
+          </p>
+        </section>
+
+        <section className="card-w panel sy-wide">
+          <div className="sy-set-head">
+            <span className="chip-ico">
+              <Icon name="layers" />
+            </span>
+            <h2>Custom Providers</h2>
+          </div>
+          <CustomProfilesSection />
+          <p className="sy-note" style={{ margin: '8px 0 0' }}>
+            Add OpenAI-compatible or Anthropic-compatible endpoints (e.g., local models, proxies, other providers).
           </p>
         </section>
 

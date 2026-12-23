@@ -16,6 +16,7 @@ type LargeCtx = NonNullable<AiContext['largeFiles']>;
 const PROVIDERS: Record<AiProvider, { name: string; keyUrl: string; placeholder: string }> = {
   claude: { name: 'Claude', keyUrl: 'https://console.anthropic.com/settings/keys', placeholder: 'sk-ant-...' },
   chatgpt: { name: 'ChatGPT', keyUrl: 'https://platform.openai.com/api-keys', placeholder: 'sk-...' },
+  custom: { name: 'Custom', keyUrl: '', placeholder: 'your-api-key' },
 };
 
 const SUGGESTIONS = ['What can I safely delete?', 'Why is my disk so full?', "Which large files haven't I used in a year?"];
@@ -107,7 +108,13 @@ export default function Assistant() {
   const nextId = useRef(1);
 
   const provider = settings?.aiProvider ?? 'claude';
-  const hasKey = settings ? (provider === 'claude' ? settings.hasClaudeKey : settings.hasOpenAiKey) : false;
+  const hasKey = settings
+    ? provider === 'claude'
+      ? settings.hasClaudeKey
+      : provider === 'chatgpt'
+      ? settings.hasOpenAiKey
+      : settings.hasCustomKey
+    : false;
   const ready = !!settings && hasKey;
 
   useEffect(() => {
@@ -235,6 +242,7 @@ export default function Assistant() {
               options={[
                 { value: 'claude', label: 'Claude' },
                 { value: 'chatgpt', label: 'ChatGPT' },
+                { value: 'custom', label: 'Custom' },
               ]}
             />
           </div>
@@ -248,7 +256,21 @@ export default function Assistant() {
             Getting the assistant ready
           </div>
         ) : !hasKey ? (
-          <KeySetup provider={provider} />
+          provider === 'custom' ? (
+            <div className="card-w panel sy-setup rise">
+              <span className="sy-orb" style={{ width: 52, height: 52, borderRadius: 18 }}>
+                <Icon name="layers" />
+              </span>
+              <h3>Configure Custom Provider</h3>
+              <p>
+                Go to Settings → Custom Providers to add OpenAI-compatible or Anthropic-compatible endpoints.
+                Each profile saves its own protocol, base URL, and model. The API key is set separately below.
+              </p>
+              <KeySetup provider="custom" />
+            </div>
+          ) : (
+            <KeySetup provider={provider} />
+          )
         ) : messages.length === 0 && !asking ? (
           <div className="sy-intro rise">
             <span className="sy-orb">

@@ -57,6 +57,13 @@ jobs:
       - run: npm ci
 
       # bash on Windows too: PowerShell's npm.ps1 shim swallows the `--` separator
+      - name: Create multi-size .ico (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          magick build/tufan-cleaner-16.png build/tufan-cleaner-22.png build/tufan-cleaner-24.png build/tufan-cleaner-32.png build/tufan-cleaner-48.png build/tufan-cleaner-64.png build/tufan-cleaner-128.png build/tufan-cleaner-256.png build/tufan-cleaner.ico
+          echo "Created multi-size .ico"
+        shell: bash
+
       - name: Build ${{ matrix.platform }}
         run: ${{ matrix.command }}
         shell: bash

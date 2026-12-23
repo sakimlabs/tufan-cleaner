@@ -13,7 +13,7 @@ artifactName: ${productName}-${os}-${arch}.${ext}
 publish: null
 
 win:
-  icon: build/icon.png
+  icon: build/tufan-cleaner.ico
   target:
     - nsis
     - portable
@@ -30,12 +30,15 @@ portable:
   artifactName: Tufan.Cleaner-portable.${ext}
 
 linux:
-  icon: build/icon.png
+  icon: build/tufan-cleaner.png
   target:
     - AppImage
     - deb
   category: Utility
   maintainer: Md. Sakim <sakimlabs@gmail.com>
+  desktop:
+    entry:
+      icon: tufan-cleaner
 
 appImage:
   artifactName: Tufan.Cleaner-linux-x86_64.${ext}

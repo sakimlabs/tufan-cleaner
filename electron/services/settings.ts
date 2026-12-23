@@ -2,8 +2,10 @@ import { app, safeStorage } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { AiProvider, Background, Settings, Theme } from '../../shared/types';
+import type { CustomProfile, CustomProviderConfig } from './aiProviders/custom';
+import { validateCustomProfile } from './aiProviders/custom';
 
-type StoredSettings = Omit<Settings, 'hasClaudeKey' | 'hasOpenAiKey'>;
+type StoredSettings = Omit<Settings, 'hasClaudeKey' | 'hasOpenAiKey' | 'hasCustomKey'> & { hasCustomKey?: boolean };
 type StoredKeys = Partial<Record<AiProvider, string>>;
 
 const DEFAULTS: StoredSettings = {
@@ -14,7 +16,7 @@ const DEFAULTS: StoredSettings = {
   confirmBeforeClean: true,
 };
 
-const PROVIDERS: readonly AiProvider[] = ['claude', 'chatgpt'];
+const PROVIDERS: readonly AiProvider[] = ['claude', 'chatgpt', 'custom'];
 const BACKGROUNDS: readonly Background[] = ['mist', 'grid', 'dots', 'grain'];
 const THEMES: readonly Theme[] = ['light', 'dark', 'system'];
 const MIN_LARGE_MB = 10;
@@ -27,6 +29,7 @@ let writeChain: Promise<unknown> = Promise.resolve();
 const dataDir = () => app.getPath('userData');
 const settingsFile = () => path.join(dataDir(), 'settings.json');
 const keysFile = () => path.join(dataDir(), 'keys.json');
+const customProfilesFile = () => path.join(dataDir(), 'custom-profiles.json');
 
 async function readJson(file: string): Promise<unknown> {
   try {
@@ -120,6 +123,87 @@ async function loadKeys(): Promise<StoredKeys> {
   return keys;
 }
 
+let cachedCustomProfiles: CustomProviderConfig | null = null;
+
+async function loadCustomProfiles(): Promise<CustomProviderConfig> {
+  if (cachedCustomProfiles) return cachedCustomProfiles;
+  const raw = await readJson(customProfilesFile());
+  const config: CustomProviderConfig = { profiles: [], activeProfileId: null };
+  if (isRecord(raw)) {
+    if (Array.isArray(raw.profiles)) {
+      config.profiles = raw.profiles.filter((p): p is CustomProfile =>
+        isRecord(p) &&
+        typeof p.id === 'string' &&
+        typeof p.name === 'string' &&
+        (p.protocol === 'openai' || p.protocol === 'anthropic') &&
+        typeof p.baseUrl === 'string' &&
+        typeof p.model === 'string' &&
+        (!p.headers || isRecord(p.headers))
+      );
+    }
+    if (typeof raw.activeProfileId === 'string' || raw.activeProfileId === null) {
+      config.activeProfileId = raw.activeProfileId;
+    }
+  }
+  cachedCustomProfiles = config;
+  return config;
+}
+
+export async function getCustomProfiles(): Promise<CustomProviderConfig> {
+  return loadCustomProfiles();
+}
+
+export async function setCustomProfiles(config: CustomProviderConfig): Promise<CustomProviderConfig> {
+  const validProfiles = config.profiles.filter((p) => {
+    const errors = validateCustomProfile(p);
+    return errors.length === 0;
+  });
+  const activeProfileId = validProfiles.some((p) => p.id === config.activeProfileId)
+    ? config.activeProfileId
+    : validProfiles[0]?.id ?? null;
+  const next = { profiles: validProfiles, activeProfileId };
+  await writeJson(customProfilesFile(), next);
+  cachedCustomProfiles = next;
+  return next;
+}
+
+export async function addCustomProfile(profile: CustomProfile): Promise<CustomProviderConfig> {
+  const current = await loadCustomProfiles();
+  if (current.profiles.some((p) => p.id === profile.id)) {
+    throw new Error('A profile with this ID already exists.');
+  }
+  const errors = validateCustomProfile(profile);
+  if (errors.length > 0) throw new Error(errors.join(' '));
+  return setCustomProfiles({ ...current, profiles: [...current.profiles, profile] });
+}
+
+export async function updateCustomProfile(id: string, updates: Partial<CustomProfile>): Promise<CustomProviderConfig> {
+  const current = await loadCustomProfiles();
+  const idx = current.profiles.findIndex((p) => p.id === id);
+  if (idx === -1) throw new Error('Profile not found.');
+  const updated = { ...current.profiles[idx], ...updates };
+  const errors = validateCustomProfile(updated);
+  if (errors.length > 0) throw new Error(errors.join(' '));
+  const profiles = [...current.profiles];
+  profiles[idx] = updated;
+  return setCustomProfiles({ ...current, profiles });
+}
+
+export async function deleteCustomProfile(id: string): Promise<CustomProviderConfig> {
+  const current = await loadCustomProfiles();
+  const profiles = current.profiles.filter((p) => p.id !== id);
+  const activeProfileId = current.activeProfileId === id ? (profiles[0]?.id ?? null) : current.activeProfileId;
+  return setCustomProfiles({ profiles, activeProfileId });
+}
+
+export async function setActiveCustomProfile(id: string | null): Promise<CustomProviderConfig> {
+  const current = await loadCustomProfiles();
+  if (id !== null && !current.profiles.some((p) => p.id === id)) {
+    throw new Error('Profile not found.');
+  }
+  return setCustomProfiles({ ...current, activeProfileId: id });
+}
+
 function encryptionReady(): boolean {
   if (!safeStorage.isEncryptionAvailable()) return false;
   // On Linux without a keyring Electron falls back to a hardcoded password, which is not real protection.
@@ -129,7 +213,7 @@ function encryptionReady(): boolean {
 
 async function toPublic(): Promise<Settings> {
   const [s, keys] = await Promise.all([loadSettings(), loadKeys()]);
-  return { ...s, hasClaudeKey: Boolean(keys.claude), hasOpenAiKey: Boolean(keys.chatgpt) };
+  return { ...s, hasClaudeKey: Boolean(keys.claude), hasOpenAiKey: Boolean(keys.chatgpt), hasCustomKey: Boolean(keys.custom) };
 }
 
 export async function getSettings(): Promise<Settings> {
@@ -147,7 +231,8 @@ export async function setSettings(patch: Partial<StoredSettings>): Promise<Setti
 function checkKey(provider: AiProvider, key: string): string {
   const trimmed = key.trim();
   if (trimmed.length < 20 || trimmed.length > 512 || /\s/.test(trimmed)) {
-    throw new Error(`That does not look like a valid ${provider === 'claude' ? 'Claude' : 'OpenAI'} API key.`);
+    const name = provider === 'claude' ? 'Claude' : provider === 'chatgpt' ? 'OpenAI' : 'Custom';
+    throw new Error(`That does not look like a valid ${name} API key.`);
   }
   return trimmed;
 }

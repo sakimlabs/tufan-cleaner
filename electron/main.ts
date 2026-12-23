@@ -21,7 +21,8 @@ import { sendFeedback } from './services/feedback';
 import { cleanJunk, scanJunk } from './services/junk';
 import { scanLargeFiles } from './services/largeFiles';
 import { getProtection } from './services/protection';
-import { getSettings, setApiKey, setSettings } from './services/settings';
+import { getSettings, setApiKey, setSettings, getCustomProfiles, setCustomProfiles, addCustomProfile, updateCustomProfile, deleteCustomProfile, setActiveCustomProfile } from './services/settings';
+import { testConnection, discoverModels } from './services/aiProviders/custom';
 import { scanSpaces } from './services/spaces';
 import { listStartup, setStartup } from './services/startup';
 import { createTipCheckout, getTipsProfile } from './services/tips';
@@ -126,7 +127,15 @@ const handlers: Handlers = {
     applyTheme(next.theme);
     return next;
   },
-  setApiKey: (provider: 'claude' | 'chatgpt', key: string | null) => setApiKey(provider, key),
+  setApiKey: (provider: 'claude' | 'chatgpt' | 'custom', key: string | null) => setApiKey(provider, key),
+  getCustomProfiles: () => getCustomProfiles(),
+  setCustomProfiles: (config) => setCustomProfiles(config),
+  addCustomProfile: (profile) => addCustomProfile(profile),
+  updateCustomProfile: (id, updates) => updateCustomProfile(id, updates),
+  deleteCustomProfile: (id) => deleteCustomProfile(id),
+  setActiveCustomProfile: (id) => setActiveCustomProfile(id),
+  testCustomProvider: (profile) => testConnection(profile),
+  discoverCustomModels: (profile) => discoverModels(profile),
   askAi: (question, context) => askAi(question, context),
   tipsProfile: () => getTipsProfile(),
   startTip: async (req) => {
@@ -154,6 +163,22 @@ function registerIpc() {
 
 function createWindow() {
   const isMac = process.platform === 'darwin';
+  const isWin = process.platform === 'win32';
+  const isLinux = process.platform === 'linux';
+
+  // Load the app icon for taskbar/Alt+Tab on Windows and Linux
+  let windowIcon: string | undefined;
+  if (isWin || isLinux) {
+    try {
+      const iconPath = isWin
+        ? path.join(here, '../build/tufan-cleaner.ico')
+        : path.join(here, '../build/tufan-cleaner.png');
+      windowIcon = iconPath;
+    } catch {
+      // Icon file not found — fall back to default Electron icon
+    }
+  }
+
   win = new BrowserWindow({
     width: 1320,
     height: 840,
@@ -166,6 +191,7 @@ function createWindow() {
     ...(isMac
       ? { trafficLightPosition: { x: 20, y: 16 } }
       : { titleBarOverlay: { color: '#00000000', symbolColor: chrome().symbol, height: 44 } }),
+    ...(windowIcon ? { icon: windowIcon } : {}),
     webPreferences: {
       preload: path.join(here, 'preload.cjs'),
       contextIsolation: true,

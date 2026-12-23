@@ -195,7 +195,9 @@ export default function Assistant() {
       ? settings.hasOpenAiKey
       : settings.hasCustomKey
     : false;
-  const ready = !!settings && hasKey;
+  // For Custom provider, ready is true if there's an active profile (key is optional)
+  const hasActiveCustomProfile = provider === 'custom' && settings?.customProviderConfig?.activeProfileId;
+  const ready = !!settings && (hasKey || hasActiveCustomProfile);
 
   // Load custom profiles when provider is custom
   useEffect(() => {
@@ -383,7 +385,7 @@ export default function Assistant() {
             <span className="spinner" />
             Getting the assistant ready
           </div>
-        ) : !hasKey ? (
+        ) : !ready ? (
           provider === 'custom' ? (
             <CustomProviderSetup
               profiles={customProfiles}
@@ -550,7 +552,13 @@ export default function Assistant() {
             ref={taRef}
             className="sy-ta"
             rows={1}
-            placeholder={ready ? 'Ask anything about your disk' : `Add your ${PROVIDERS[provider].name} key to start`}
+            placeholder={
+              ready
+                ? 'Ask anything about your disk'
+                : provider === 'custom'
+                ? 'Select a Custom profile in Settings to start'
+                : `Add your ${PROVIDERS[provider].name} key to start`
+            }
             value={text}
             disabled={!ready}
             onChange={(e) => setText(e.target.value)}

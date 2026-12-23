@@ -70,11 +70,11 @@ export function Icon({ name, size, style, className }: { name: IconName; size?: 
   );
 }
 
-/** The Tufan Cleaner brand mark — uses the glint icon from the sprite (actual brand logo). */
+/** The Tufan Cleaner brand mark — uses the broom icon from the sprite (canonical brand logo). */
 export function BrandMark({ size = 30 }: { size?: number }) {
   return (
     <svg className="brand-mark" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <use href="#i-glint" />
+      <use href="#i-broom" />
     </svg>
   );
 }

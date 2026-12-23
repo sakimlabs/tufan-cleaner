@@ -1,9 +1,9 @@
 import { app, safeStorage } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { AiProvider, Background, Settings, Theme } from '../../shared/types';
-import type { CustomProfile, CustomProviderConfig } from './aiProviders/custom';
+import type { AiProvider, Background, Settings, Theme, CustomProfile, CustomProviderConfig } from '../../shared/types';
 import { validateCustomProfile } from './aiProviders/custom';
+import type { CustomProfile as CustomProfileType } from '../../shared/types';
 
 type StoredSettings = Omit<Settings, 'hasClaudeKey' | 'hasOpenAiKey' | 'hasCustomKey'> & { hasCustomKey?: boolean };
 type StoredKeys = Partial<Record<AiProvider, string>>;
@@ -154,11 +154,11 @@ export async function getCustomProfiles(): Promise<CustomProviderConfig> {
 }
 
 export async function setCustomProfiles(config: CustomProviderConfig): Promise<CustomProviderConfig> {
-  const validProfiles = config.profiles.filter((p) => {
+  const validProfiles = config.profiles.filter((p: CustomProfileType) => {
     const errors = validateCustomProfile(p);
     return errors.length === 0;
   });
-  const activeProfileId = validProfiles.some((p) => p.id === config.activeProfileId)
+  const activeProfileId = validProfiles.some((p: CustomProfileType) => p.id === config.activeProfileId)
     ? config.activeProfileId
     : validProfiles[0]?.id ?? null;
   const next = { profiles: validProfiles, activeProfileId };
@@ -169,7 +169,7 @@ export async function setCustomProfiles(config: CustomProviderConfig): Promise<C
 
 export async function addCustomProfile(profile: CustomProfile): Promise<CustomProviderConfig> {
   const current = await loadCustomProfiles();
-  if (current.profiles.some((p) => p.id === profile.id)) {
+  if (current.profiles.some((p: CustomProfileType) => p.id === profile.id)) {
     throw new Error('A profile with this ID already exists.');
   }
   const errors = validateCustomProfile(profile);
@@ -179,7 +179,7 @@ export async function addCustomProfile(profile: CustomProfile): Promise<CustomPr
 
 export async function updateCustomProfile(id: string, updates: Partial<CustomProfile>): Promise<CustomProviderConfig> {
   const current = await loadCustomProfiles();
-  const idx = current.profiles.findIndex((p) => p.id === id);
+  const idx = current.profiles.findIndex((p: CustomProfileType) => p.id === id);
   if (idx === -1) throw new Error('Profile not found.');
   const updated = { ...current.profiles[idx], ...updates };
   const errors = validateCustomProfile(updated);
@@ -191,14 +191,14 @@ export async function updateCustomProfile(id: string, updates: Partial<CustomPro
 
 export async function deleteCustomProfile(id: string): Promise<CustomProviderConfig> {
   const current = await loadCustomProfiles();
-  const profiles = current.profiles.filter((p) => p.id !== id);
+  const profiles = current.profiles.filter((p: CustomProfileType) => p.id !== id);
   const activeProfileId = current.activeProfileId === id ? (profiles[0]?.id ?? null) : current.activeProfileId;
   return setCustomProfiles({ profiles, activeProfileId });
 }
 
 export async function setActiveCustomProfile(id: string | null): Promise<CustomProviderConfig> {
   const current = await loadCustomProfiles();
-  if (id !== null && !current.profiles.some((p) => p.id === id)) {
+  if (id !== null && !current.profiles.some((p: CustomProfileType) => p.id === id)) {
     throw new Error('Profile not found.');
   }
   return setCustomProfiles({ ...current, activeProfileId: id });

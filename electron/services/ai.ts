@@ -1,5 +1,5 @@
 import os from 'node:os';
-import type { AiAdvice, AiContext, AiProvider } from '../../shared/types';
+import type { AiAdvice, AiContext, AiProvider, CustomProfile } from '../../shared/types';
 import { askClaude } from './aiProviders/claude';
 import { askOpenAi } from './aiProviders/openai';
 import { askCustom } from './aiProviders/custom';
@@ -157,7 +157,7 @@ export async function askAi(question: string, context: AiContext): Promise<AiAdv
   let apiKey: string | null | undefined;
   if (aiProvider === 'custom') {
     const customConfig = await getCustomProfiles();
-    if (!customConfig.activeProfileId || !customConfig.profiles.some((p) => p.id === customConfig.activeProfileId)) {
+    if (!customConfig.activeProfileId || !customConfig.profiles.some((p: CustomProfile) => p.id === customConfig.activeProfileId)) {
       throw new Error('No custom AI profile is selected. Add and select a profile in Settings first.');
     }
   } else {
@@ -182,7 +182,7 @@ export async function askAi(question: string, context: AiContext): Promise<AiAdv
   ].join('\n');
 
   // For custom, the apiKey in the request is a placeholder (the profile has the real key)
-  const req: ProviderRequest = { apiKey: aiProvider === 'custom' ? 'custom-profile' : apiKey ?? '', system: SYSTEM_PROMPT, user };
+    const req: ProviderRequest = { apiKey: aiProvider === 'custom' ? 'custom-profile' : apiKey ?? '', system: SYSTEM_PROMPT, user };
   let raw: unknown;
   if (aiProvider === 'claude') raw = await askClaude(req);
   else if (aiProvider === 'chatgpt') raw = await askOpenAi(req);

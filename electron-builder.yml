@@ -10,15 +10,21 @@ files:
   - package.json
 asar: true
 artifactName: ${productName}-${os}-${arch}.${ext}
-publish: null
+# Auto-update reads latest.yml / latest-linux.yml from GitHub Releases of this repo.
+publish:
+  provider: github
+  owner: sakimlabs
+  repo: tufan-cleaner
 
 win:
-  icon: build/icon.png
+  icon: tufan-icons/tufan-cleaner-icon-pack/app-icons/tufan-cleaner.ico
   target:
     - nsis
     - portable
 
 nsis:
+  installerIcon: tufan-icons/tufan-cleaner-icon-pack/app-icons/tufan-cleaner.ico
+  uninstallerIcon: tufan-icons/tufan-cleaner-icon-pack/app-icons/tufan-cleaner.ico
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true

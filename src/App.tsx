@@ -3,6 +3,7 @@ import { Flow } from './components/Flow';
 import { Icon, IconSprite } from './components/Icon';
 import { Sidebar } from './components/Sidebar';
 import { Titlebar } from './components/Titlebar';
+import { UpdatePopup } from './components/UpdatePopup';
 import Apps from './screens/Apps';
 import Assistant from './screens/Assistant';
 import Cleanup from './screens/Cleanup';
@@ -83,6 +84,7 @@ function Shell() {
           </div>
         ))}
       </div>
+      <UpdatePopup />
       <IconSprite />
     </div>
   );

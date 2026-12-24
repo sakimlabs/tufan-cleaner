@@ -65,7 +65,9 @@ interface Store {
   cleanJunk: (ids: string[]) => Promise<CleanResult | null>;
   /** reloads the system disk and the drive list */
   refreshDisk: () => Promise<void>;
-  updateSettings: (patch: Partial<Omit<Settings, 'hasClaudeKey' | 'hasOpenAiKey'>>) => Promise<void>;
+  updateSettings: (patch: Partial<Omit<Settings, 'hasClaudeKey' | 'hasOpenAiKey' | 'hasCustomKey'>>) => Promise<void>;
+  /** adopt a Settings object returned by an API call (e.g. saveCustomProvider) */
+  applySettings: (next: Settings) => void;
   setApiKey: (provider: AiProvider, key: string | null) => Promise<void>;
 
   toasts: Toast[];
@@ -201,6 +203,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSettingsState(await api.setApiKey(provider, key));
   }, []);
 
+  const applySettings = useCallback((next: Settings) => setSettingsState(next), []);
+
   useEffect(() => {
     const off = api.onProgress(setProgress);
     api.system().then(setSystem).catch(() => undefined);
@@ -257,6 +261,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     cleanJunk,
     refreshDisk,
     updateSettings,
+    applySettings,
     setApiKey,
     toasts,
     toast,

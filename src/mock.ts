@@ -1,5 +1,6 @@
 import type {
   AiAdvice,
+  ChatSession,
   CleanResult,
   TufanCleanerApi,
   DiskInfo,
@@ -416,6 +417,8 @@ function initialSettings(): Settings {
     aiProvider: 'claude',
     hasClaudeKey: false,
     hasOpenAiKey: false,
+    hasCustomKey: false,
+    customProvider: null,
     background: 'mist',
     theme: 'system',
     largeFileMinMb: 500,
@@ -450,6 +453,7 @@ export function createMockApi(): TufanCleanerApi {
   let startup = initialStartup();
   let apps = initialApps();
   let settings = initialSettings();
+  let chats: ChatSession[] = [];
   const total = 512 * GB;
   let used = 389 * GB;
   const totalD = 1024 * GB;
@@ -679,8 +683,57 @@ export function createMockApi(): TufanCleanerApi {
     async setApiKey(provider, key) {
       await wait(200, 500);
       const has = !!key && key.trim().length > 0;
-      settings = provider === 'claude' ? { ...settings, hasClaudeKey: has } : { ...settings, hasOpenAiKey: has };
+      settings =
+        provider === 'claude'
+          ? { ...settings, hasClaudeKey: has }
+          : provider === 'chatgpt'
+            ? { ...settings, hasOpenAiKey: has }
+            : { ...settings, hasCustomKey: has };
       return { ...settings };
+    },
+
+    async testCustomProvider() {
+      await wait(300, 600);
+      return { ok: true, message: 'Connected — 2 models available.', models: ['demo-model-1', 'demo-model-2'] };
+    },
+
+    async fetchCustomModels() {
+      await wait(300, 600);
+      return ['demo-model-1', 'demo-model-2'];
+    },
+
+    async saveCustomProvider(input) {
+      await wait(200, 400);
+      settings = {
+        ...settings,
+        aiProvider: 'custom',
+        hasCustomKey: settings.hasCustomKey || !!input.apiKey.trim(),
+        customProvider: { name: input.name, baseUrl: input.baseUrl, model: input.model },
+      };
+      return { ...settings };
+    },
+
+    async removeCustomProvider() {
+      await wait(150, 300);
+      settings = {
+        ...settings,
+        aiProvider: settings.aiProvider === 'custom' ? 'claude' : settings.aiProvider,
+        hasCustomKey: false,
+        customProvider: null,
+      };
+      return { ...settings };
+    },
+
+    async chatCustom(messages) {
+      await wait(700, 1100);
+      const last = messages[messages.length - 1];
+      const files = (last?.attachments ?? []).map((a) => a.name).join(', ');
+      return {
+        answer: `Demo reply from ${settings.customProvider?.name ?? 'your custom provider'}${files ? ` — I received: ${files}` : ''}.`,
+        provider: 'custom' as const,
+        providerName: settings.customProvider?.name ?? 'Custom',
+        model: settings.customProvider?.model ?? 'demo-model-1',
+      };
     },
 
     async askAi(question, context) {
@@ -736,6 +789,33 @@ export function createMockApi(): TufanCleanerApi {
       return result;
     },
 
+    async listChats() {
+      return clone(chats);
+    },
+
+    async saveChat(chat) {
+      chats = [clone(chat), ...chats.filter((c) => c.id !== chat.id)].sort((a, b) => b.updatedAt - a.updatedAt);
+      return clone(chats);
+    },
+
+    async deleteChat(id) {
+      chats = chats.filter((c) => c.id !== id);
+      return clone(chats);
+    },
+
+    async clearChats() {
+      chats = [];
+      return [];
+    },
+
+    async checkForUpdates() {
+      return { available: false, currentVersion: '1.1.5' };
+    },
+
+    async downloadUpdate() {},
+
+    async installUpdate() {},
+
     async openExternal(url) {
       try {
         if (new URL(url).protocol === 'https:') window.open(url, '_blank', 'noopener,noreferrer');
@@ -749,6 +829,10 @@ export function createMockApi(): TufanCleanerApi {
       return () => {
         listeners.delete(cb);
       };
+    },
+
+    onUpdate() {
+      return () => undefined;
     },
   };
 }

@@ -301,3 +301,33 @@
 :root[data-theme='dark'] .sy-swatch.theme-dark { background: radial-gradient(90% 80% at 40% 0%, rgba(154, 134, 255, 0.22), transparent 62%), radial-gradient(80% 60% at 70% 110%, rgba(255, 143, 200, 0.16), transparent 70%), #161618; }
 :root[data-theme='dark'] .sy-swatch.theme-system { background: linear-gradient(115deg, #eceef2 0 50%, #161618 50% 100%); }
 :root[data-theme='dark'] .sy-love .ic { color: #ff8fc8; }
+
+/* Custom provider (self-hosted, OpenAI-compatible) */
+.sy-custom-form { display: flex; flex-direction: column; gap: 12px; }
+.sy-custom-form .input { height: 40px; border-radius: 14px; font-size: 13.5px; width: 100%; }
+.sy-attach-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.sy-attach-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.9); font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
+.sy-attach-chip img { width: 22px; height: 22px; object-fit: cover; border-radius: 6px; }
+.sy-attach-chip button { border: 0; background: none; cursor: pointer; color: var(--ink-3); display: grid; place-items: center; padding: 2px; }
+.sy-attach-chip .ic { width: 14px; height: 14px; }
+.sy-attach-btn { flex: none; width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.9); color: var(--ink-2); cursor: pointer; display: grid; place-items: center; }
+.sy-attach-btn:hover:not(:disabled) { color: var(--ink); }
+.sy-attach-btn:disabled { opacity: 0.5; cursor: default; }
+.sy-bubble-atts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.sy-bubble-atts img { max-width: 180px; max-height: 140px; border-radius: 12px; object-fit: cover; }
+.sy-bubble-file { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; opacity: 0.85; }
+:root[data-theme='dark'] .sy-attach-chip, :root[data-theme='dark'] .sy-attach-btn { background: var(--raised); }
+
+/* ---------- Assistant chat history ---------- */
+.sy-history { margin-bottom: 14px; }
+.sy-history-head { display: flex; align-items: center; gap: 10px; }
+.sy-history-head b { font-size: 14px; }
+.sy-history-head span { font-size: 12.5px; color: var(--ink-3); }
+.sy-history-empty { margin: 10px 0 2px; font-size: 13px; color: var(--ink-3); }
+.sy-history-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; max-height: 300px; overflow: auto; }
+.sy-history-list li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 14px; }
+.sy-history-list li:hover, .sy-history-list li.on { background: rgba(109, 123, 255, 0.08); }
+.sy-history-open { flex: 1; min-width: 0; border: 0; background: none; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 4px 2px; color: inherit; }
+.sy-history-title { font-size: 13.5px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sy-history-open small { font-size: 11.5px; color: var(--ink-3); }
+.sy-history-del { flex: none; }

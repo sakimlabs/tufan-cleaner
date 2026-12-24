@@ -485,3 +485,15 @@ symbol .a { fill: var(--ac); stroke: none; }
   /* match the specificity of the rules that start the animations, so every layer settles to its still base */
   .bg-glow .glow-lav, .bg-glow .glow-pink, .bg-glow .glow-horizon, .bg-glow .glow-horizon i { animation: none; }
 }
+
+/* ---------- Update popup ---------- */
+.update-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(15, 18, 24, 0.45); backdrop-filter: blur(6px); }
+.update-card { width: min(400px, calc(100vw - 48px)); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 30px 28px 24px; border-radius: 26px; background: rgba(255, 255, 255, 0.96); border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(15, 18, 24, 0.25); }
+.update-card h3 { margin: 4px 0 0; font-family: var(--display); font-size: 20px; font-weight: 500; letter-spacing: -0.03em; }
+.update-card p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.update-progress { width: 100%; height: 8px; border-radius: 999px; background: rgba(109, 123, 255, 0.15); overflow: hidden; }
+.update-progress span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6d7bff, #a77bff 55%, #ff8fc8); transition: width 0.3s var(--ease); }
+.update-error { color: #a3243b !important; }
+.update-actions { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+.update-note { font-size: 13px; color: var(--ink-3); }
+:root[data-theme='dark'] .update-card { background: rgba(32, 32, 36, 0.96); }

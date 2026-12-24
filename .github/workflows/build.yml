@@ -8,6 +8,8 @@ on:
         required: false
         type: string
   push:
+    branches:
+      - '**'
     tags:
       - 'v*'
   pull_request:
@@ -108,12 +110,27 @@ jobs:
   release:
     name: GitHub Release
     needs: [build, validate-deb]
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Publish a release on every push to main (tagged v<package.json version>)
+    # and on explicit v* tags. Other branches / PRs only build artifacts.
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
       id-token: write  # for potential future signing
     steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            VERSION=$(node -p "require('./package.json').version")
+            echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          fi
+        shell: bash
+
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
@@ -121,15 +138,25 @@ jobs:
 
       - name: Generate checksums
         run: |
-          find artifacts/ -type f \( -name "*.exe" -o -name "*.zip" -o -name "*.AppImage" -o -name "*.deb" \) -exec sha256sum {} \; > checksums.txt
+          cd artifacts
+          find . -maxdepth 1 -type f \( -name "*.exe" -o -name "*.zip" -o -name "*.AppImage" -o -name "*.deb" \) -exec sha256sum {} \; > checksums.txt
           echo "SHA256 checksums:"
           cat checksums.txt
+        shell: bash
 
+      # Creates the release/tag if missing; if v<version> already exists,
+      # its assets are replaced (overwrite_files) instead of failing.
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Tufan Cleaner ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          overwrite_files: true
           files: |
             artifacts/*.exe
+            artifacts/*.exe.blockmap
             artifacts/*.AppImage
             artifacts/*.deb
+            artifacts/latest*.yml
             artifacts/checksums.txt
           generate_release_notes: true

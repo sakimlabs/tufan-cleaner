@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { IconName } from '../../shared/types';
+import brandIcon from '../../tufan-icons/tufan-cleaner-icon-pack/app-icons/tufan-cleaner-256.png';
 
 // Duotone icon set: `f` = soft fill, `s` = outline, `d` = solid detail, `a` = accent.
 // Styling comes from app.css (`symbol .f` …) through custom properties, so it reaches <use> clones.
@@ -65,12 +66,7 @@ export function Icon({ name, size, style, className }: { name: IconName; size?: 
   );
 }
 
-/** The four-point "glint" brand mark. */
+/** The Tufan Cleaner app icon (from tufan-icons pack), used beside the brand name. */
 export function BrandMark({ size = 30 }: { size?: number }) {
-  return (
-    <svg className="brand-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M16 2c1.2 7.4 6.6 12.8 14 14-7.4 1.2-12.8 6.6-14 14-1.2-7.4-6.6-12.8-14-14C9.4 14.8 14.8 9.4 16 2z" fill="url(#g-brand)" />
-      <circle cx="25" cy="7" r="2.4" fill="#ffb547" />
-    </svg>
-  );
+  return <img className="brand-mark" src={brandIcon} width={size} height={size} alt="" aria-hidden="true" draggable={false} />;
 }

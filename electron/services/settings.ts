@@ -1,9 +1,10 @@
 import { app, safeStorage } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { AiProvider, Background, Settings, Theme } from '../../shared/types';
+import type { AiProvider, Background, CustomProviderConfig, CustomProviderInput, Settings, Theme } from '../../shared/types';
+import { normalizeBaseUrl } from './aiProviders/custom';
 
-type StoredSettings = Omit<Settings, 'hasClaudeKey' | 'hasOpenAiKey'>;
+type StoredSettings = Omit<Settings, 'hasClaudeKey' | 'hasOpenAiKey' | 'hasCustomKey'>;
 type StoredKeys = Partial<Record<AiProvider, string>>;
 
 const DEFAULTS: StoredSettings = {
@@ -12,9 +13,10 @@ const DEFAULTS: StoredSettings = {
   theme: 'system',
   largeFileMinMb: 500,
   confirmBeforeClean: true,
+  customProvider: null,
 };
 
-const PROVIDERS: readonly AiProvider[] = ['claude', 'chatgpt'];
+const PROVIDERS: readonly AiProvider[] = ['claude', 'chatgpt', 'custom'];
 const BACKGROUNDS: readonly Background[] = ['mist', 'grid', 'dots', 'grain'];
 const THEMES: readonly Theme[] = ['light', 'dark', 'system'];
 const MIN_LARGE_MB = 10;
@@ -51,6 +53,16 @@ function writeJson(file: string, value: unknown): Promise<void> {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+/** A saved custom provider: name + base URL + model (the key lives in keys.json, encrypted). */
+export function validateCustomConfig(value: unknown): CustomProviderConfig {
+  if (!isRecord(value)) throw new Error('Custom provider settings must be an object.');
+  const name = typeof value.name === 'string' ? value.name.trim() : '';
+  if (!name || name.length > 80) throw new Error('Give the custom provider a name (up to 80 characters).');
+  const model = typeof value.model === 'string' ? value.model.trim() : '';
+  if (!model || model.length > 200) throw new Error('Fetch the models and select one, or type a model name.');
+  return { name, baseUrl: normalizeBaseUrl(typeof value.baseUrl === 'string' ? value.baseUrl : ''), model };
+}
+
 /** Returns only the valid fields of an untrusted patch. Throws on a field that is present but invalid. */
 function validatePatch(patch: unknown): Partial<StoredSettings> {
   if (!isRecord(patch)) throw new Error('Settings update must be an object.');
@@ -75,12 +87,15 @@ function validatePatch(patch: unknown): Partial<StoredSettings> {
         }
         out.largeFileMinMb = Math.round(value);
         break;
+      case 'customProvider':
+        out.customProvider = value === null ? null : validateCustomConfig(value);
+        break;
       case 'confirmBeforeClean':
         if (typeof value !== 'boolean') throw new Error('Confirm before clean must be on or off.');
         out.confirmBeforeClean = value;
         break;
       default:
-        // hasClaudeKey / hasOpenAiKey and anything else are not writable here.
+        // hasClaudeKey / hasOpenAiKey / hasCustomKey and anything else are not writable here.
         break;
     }
   }
@@ -129,7 +144,7 @@ function encryptionReady(): boolean {
 
 async function toPublic(): Promise<Settings> {
   const [s, keys] = await Promise.all([loadSettings(), loadKeys()]);
-  return { ...s, hasClaudeKey: Boolean(keys.claude), hasOpenAiKey: Boolean(keys.chatgpt) };
+  return { ...s, hasClaudeKey: Boolean(keys.claude), hasOpenAiKey: Boolean(keys.chatgpt), hasCustomKey: Boolean(keys.custom) };
 }
 
 export async function getSettings(): Promise<Settings> {
@@ -146,8 +161,14 @@ export async function setSettings(patch: Partial<StoredSettings>): Promise<Setti
 
 function checkKey(provider: AiProvider, key: string): string {
   const trimmed = key.trim();
-  if (trimmed.length < 20 || trimmed.length > 512 || /\s/.test(trimmed)) {
-    throw new Error(`That does not look like a valid ${provider === 'claude' ? 'Claude' : 'OpenAI'} API key.`);
+  // self-hosted gateways often use short keys, so 'custom' only needs to be non-empty text
+  const min = provider === 'custom' ? 1 : 20;
+  if (trimmed.length < min || trimmed.length > 512 || /\s/.test(trimmed)) {
+    throw new Error(
+      provider === 'custom'
+        ? 'That API key does not look valid (no spaces, up to 512 characters).'
+        : `That does not look like a valid ${provider === 'claude' ? 'Claude' : 'OpenAI'} API key.`,
+    );
   }
   return trimmed;
 }
@@ -184,4 +205,48 @@ export async function getApiKey(provider: AiProvider): Promise<string | null> {
   } catch {
     throw new Error('The saved API key could not be unlocked. Please add it again in Settings.');
   }
+}
+
+/** Save a custom provider and make it the active assistant. A blank key keeps the saved one (or none). */
+export async function saveCustomProvider(input: CustomProviderInput): Promise<Settings> {
+  const config = validateCustomConfig(input);
+  const keys = { ...(await loadKeys()) };
+  const rawKey = typeof input?.apiKey === 'string' ? input.apiKey.trim() : '';
+  if (rawKey) {
+    const clean = checkKey('custom', rawKey);
+    if (!encryptionReady()) {
+      throw new Error('Secure storage is not available on this system, so the key was not saved.');
+    }
+    keys.custom = safeStorage.encryptString(clean).toString('base64');
+    await writeJson(keysFile(), keys);
+    cachedKeys = keys;
+  }
+  const next: StoredSettings = { ...(await loadSettings()), customProvider: config, aiProvider: 'custom' };
+  await writeJson(settingsFile(), next);
+  cachedSettings = next;
+  return toPublic();
+}
+
+export async function removeCustomProvider(): Promise<Settings> {
+  const keys = { ...(await loadKeys()) };
+  delete keys.custom;
+  await writeJson(keysFile(), keys);
+  cachedKeys = keys;
+  const current = await loadSettings();
+  const next: StoredSettings = {
+    ...current,
+    customProvider: null,
+    aiProvider: current.aiProvider === 'custom' ? 'claude' : current.aiProvider,
+  };
+  await writeJson(settingsFile(), next);
+  cachedSettings = next;
+  return toPublic();
+}
+
+/** Main-process only: the saved custom provider plus its decrypted key ('' when the gateway needs none). */
+export async function getCustomProvider(): Promise<(CustomProviderConfig & { apiKey: string }) | null> {
+  const { customProvider } = await loadSettings();
+  if (!customProvider) return null;
+  const apiKey = (await getApiKey('custom')) ?? '';
+  return { ...customProvider, apiKey };
 }

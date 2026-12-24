@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { AiProvider, Background, Settings as SettingsData, Theme } from '../../shared/types';
 import { api } from '../api';
+import { CustomProviderForm } from '../components/CustomProviderForm';
 import { BrandMark, Icon } from '../components/Icon';
 import { ScreenHead, Segmented, Toggle } from '../components/ui';
 import { useStore } from '../state';
 import './system.css';
 
-type Patch = Partial<Omit<SettingsData, 'hasClaudeKey' | 'hasOpenAiKey'>>;
+type Patch = Partial<Omit<SettingsData, 'hasClaudeKey' | 'hasOpenAiKey' | 'hasCustomKey'>>;
 
 const BACKGROUNDS: { value: Background; label: string }[] = [
   { value: 'mist', label: 'Mist' },
@@ -24,7 +25,7 @@ const THEMES: { value: Theme; label: string }[] = [
 const SIZES = ['100', '250', '500', '1000'] as const;
 type SizeOpt = (typeof SIZES)[number];
 
-const PROVIDERS: { id: AiProvider; name: string; keyUrl: string }[] = [
+const PROVIDERS: { id: 'claude' | 'chatgpt'; name: string; keyUrl: string }[] = [
   { id: 'claude', name: 'Claude', keyUrl: 'https://console.anthropic.com/settings/keys' },
   { id: 'chatgpt', name: 'ChatGPT', keyUrl: 'https://platform.openai.com/api-keys' },
 ];
@@ -36,7 +37,7 @@ function osLabel(platform: string, version: string) {
   return version.toLowerCase().includes(name.toLowerCase()) ? version : `${name} ${version}`.trim();
 }
 
-function KeyRow({ id, name, keyUrl, has }: { id: AiProvider; name: string; keyUrl: string; has: boolean }) {
+function KeyRow({ id, name, keyUrl, has }: { id: 'claude' | 'chatgpt'; name: string; keyUrl: string; has: boolean }) {
   const { setApiKey, toast } = useStore();
   const [editing, setEditing] = useState(false);
   const [key, setKey] = useState('');
@@ -253,16 +254,37 @@ export default function Settings() {
             <Segmented<AiProvider>
               label="Assistant provider"
               value={settings.aiProvider}
-              options={PROVIDERS.map((p) => ({ value: p.id, label: p.name }))}
+              options={[
+                ...PROVIDERS.map((p) => ({ value: p.id as AiProvider, label: p.name })),
+                { value: 'custom' as AiProvider, label: settings.customProvider?.name ?? 'Custom' },
+              ]}
               onChange={(v) => void save('provider', { aiProvider: v })}
             />
           </div>
           {PROVIDERS.map((p) => (
             <KeyRow key={p.id} id={p.id} name={p.name} keyUrl={p.keyUrl} has={p.id === 'claude' ? settings.hasClaudeKey : settings.hasOpenAiKey} />
           ))}
+          <div className="sy-opt col">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span className="chip-ico">
+                <Icon name="globe" />
+              </span>
+              <div className="grow">
+                <b>Custom provider</b>
+                <small>
+                  {settings.customProvider
+                    ? `${settings.customProvider.name} · ${settings.customProvider.model} · ${settings.customProvider.baseUrl}`
+                    : 'Self-hosted AI like FreeLLMAPI or OmniRoute — OpenAI-compatible base URL + API key'}
+                </small>
+              </div>
+              <span className={`tag${settings.customProvider ? ' safe' : ''}`}>{settings.customProvider ? 'Connected' : 'Not set'}</span>
+            </div>
+            <CustomProviderForm />
+          </div>
           <p className="sy-privacy" style={{ margin: '8px 0 0' }}>
             <Icon name="shield" />
-            Only file names, paths and sizes are shared — never file contents.
+            Only file names, paths and sizes are shared with Claude/ChatGPT — never file contents. With a custom provider, your
+            messages and any files or images you attach go to your own server.
           </p>
         </section>
 
@@ -278,7 +300,23 @@ export default function Settings() {
                 <Icon name="heart" />
                 Made with care, so your computer stays light.
               </span>
+              <span className="sy-love" style={{ display: 'flex' }}>
+                Developed by Md. Sakim
+              </span>
             </div>
+            <button
+              type="button"
+              className="btn"
+              onClick={() =>
+                void api
+                  .checkForUpdates()
+                  .then((r) => toast(r.available ? `Tufan Cleaner ${r.latestVersion} is available` : (r.message ?? 'You are on the latest version')))
+                  .catch(() => toast('Could not check for updates', 'err'))
+              }
+            >
+              <Icon name="down" />
+              Check for updates
+            </button>
             <button type="button" className="btn" onClick={() => go('feedback')}>
               <Icon name="chat" />
               Send feedback

@@ -1,7 +1,7 @@
 {
   "name": "tufan-cleaner",
   "productName": "Tufan Cleaner",
-  "version": "1.1.1",
+  "version": "1.1.5",
   "description": "A stylish, safe PC cleaner for Windows and Linux only",
   "author": "Md. Sakim <sakimlabs@gmail.com>",
   "license": "MIT",
@@ -38,5 +38,8 @@
     "typescript": "^5.9.3",
     "vite": "^8.3.5",
     "wait-on": "^9.5.1"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

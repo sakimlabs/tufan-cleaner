@@ -47,7 +47,7 @@ export function Sidebar() {
       <div className="nav-drag" aria-hidden="true" />
       <div className="brand">
         <BrandMark />
-        <span className="brand-name">tufan-cleaner</span>
+        <span className="brand-name">Tufan Cleaner</span>
       </div>
       {MAIN.map(item)}
       <div className="nav-label">FILES</div>

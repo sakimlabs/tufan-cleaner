@@ -132,7 +132,7 @@ Pushing to `main` (or a tag like `v1.1.5`) runs the **Build Tufan Cleaner** work
 
 Tufan Cleaner is free. If it helped, you can leave a tip from the **Tip** screen in the app. Payments are handled by Stripe; Tufan Cleaner never sees your card.
 
-Ideas, bugs or a kind word: **sakimlabs@gmail.com**, or the **Feedback** screen in the app.
+Ideas, bugs or a kind word: **sakim.xyz**, or the **Feedback** screen in the app.
 
 ## License
 

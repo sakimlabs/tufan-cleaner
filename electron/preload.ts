@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import { API_METHODS, channelFor, PROGRESS_CHANNEL, type TufanCleanerApi, type ScanProgress } from '../shared/types';
+import { API_METHODS, channelFor, PROGRESS_CHANNEL, UPDATE_CHANNEL, type TufanCleanerApi, type ScanProgress, type UpdateEvent } from '../shared/types';
 
 // Electron wraps main-process errors as "Error invoking remote method 'x': Error: msg"; the UI shows msg alone.
 const cleanMessage = (e: unknown) =>
@@ -20,6 +20,14 @@ api.onProgress = (cb: (p: ScanProgress) => void) => {
   ipcRenderer.on(PROGRESS_CHANNEL, listener);
   return () => {
     ipcRenderer.removeListener(PROGRESS_CHANNEL, listener);
+  };
+};
+
+api.onUpdate = (cb: (e: UpdateEvent) => void) => {
+  const listener = (_e: IpcRendererEvent, ev: UpdateEvent) => cb(ev);
+  ipcRenderer.on(UPDATE_CHANNEL, listener);
+  return () => {
+    ipcRenderer.removeListener(UPDATE_CHANNEL, listener);
   };
 };
 

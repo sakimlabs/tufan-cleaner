@@ -14,7 +14,7 @@ A free, beautiful and honest disk cleaner for **Windows** and **Linux** — no s
 
 **[Download](https://github.com/sakimlabs/tufan-cleaner/releases/latest)** · **[Feedback](mailto:sakimlabs@gmail.com)**
 
-<img src="docs/screenshot.png" width="860" alt="Tufan Cleaner — Smart Scan" />
+<img src="docs/screenshot.svg" width="860" alt="Tufan Cleaner — Smart Scan" />
 
 </div>
 

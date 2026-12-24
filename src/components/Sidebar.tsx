@@ -88,10 +88,6 @@ export function Sidebar() {
           <div className="disk-note">{note}</div>
         </div>
         <div className="nav-mini">
-          <button type="button" className={`nav-item${screen === 'support' ? ' on' : ''}`} onClick={() => go('support')} title="Support Tufan Cleaner">
-            <Icon name="heart" />
-            Tip
-          </button>
           <button type="button" className={`nav-item${screen === 'feedback' ? ' on' : ''}`} onClick={() => go('feedback')} title="Send feedback">
             <Icon name="chat" />
             Feedback

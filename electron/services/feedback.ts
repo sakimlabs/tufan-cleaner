@@ -78,6 +78,7 @@ async function viaEndpoint(fb: CleanFeedback, sys: SystemInfo): Promise<Feedback
 
 async function viaEmail(fb: CleanFeedback, sys: SystemInfo): Promise<FeedbackResult> {
   const parts = [fb.message];
+  if (fb.email) parts.push(`Reply to: ${fb.email}`);
   if (fb.rating) parts.push(`Rating: ${fb.rating}/5`);
   if (fb.includeSystemInfo) parts.push(systemLines(sys));
   let body = parts.join('\n\n');
@@ -89,7 +90,7 @@ async function viaEmail(fb: CleanFeedback, sys: SystemInfo): Promise<FeedbackRes
   } catch {
     throw new Error(`Could not open your mail app. You can write to ${FEEDBACK_EMAIL} directly.`);
   }
-  return { ok: true, via: 'email', message: 'Your mail app is open with the message ready to send.' };
+  return { ok: true, via: 'email', message: `Your email app is open with the message addressed to ${FEEDBACK_EMAIL}. Press send there to deliver it.` };
 }
 
 async function saveLocally(fb: CleanFeedback, sys: SystemInfo): Promise<FeedbackResult> {

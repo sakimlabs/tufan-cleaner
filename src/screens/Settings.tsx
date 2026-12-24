@@ -321,10 +321,6 @@ export default function Settings() {
               <Icon name="chat" />
               Send feedback
             </button>
-            <button type="button" className="btn primary" onClick={() => go('support')}>
-              <Icon name="heart" style={{ color: '#ff8fc8' }} />
-              Leave a tip
-            </button>
           </div>
         </section>
       </div>

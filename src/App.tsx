@@ -15,7 +15,6 @@ import Settings from './screens/Settings';
 import SmartScan from './screens/SmartScan';
 import SpaceMap from './screens/SpaceMap';
 import Speed from './screens/Speed';
-import Support from './screens/Support';
 import { StoreProvider, useStore, type Screen } from './state';
 
 const SCREENS: Record<Screen, ComponentType> = {
@@ -28,7 +27,6 @@ const SCREENS: Record<Screen, ComponentType> = {
   large: LargeFiles,
   dupes: Duplicates,
   assistant: Assistant,
-  support: Support,
   feedback: Feedback,
   settings: Settings,
 };

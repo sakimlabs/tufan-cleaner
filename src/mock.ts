@@ -16,7 +16,6 @@ import type {
   SpaceNode,
   StartupItem,
   SystemInfo,
-  TipsProfile,
 } from '../shared/types';
 
 // In-browser stand-in for the Electron bridge, used by `npm run demo`.
@@ -27,7 +26,7 @@ const MB = KB * 1024;
 const GB = MB * 1024;
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
-const HOME = 'C:\\Users\\Alex';
+const HOME = 'C:\\Users\\Sakim';
 const now = Date.now();
 
 const wait = (min = 300, max = 1200) => new Promise<void>((r) => setTimeout(r, min + Math.random() * (max - min)));
@@ -253,7 +252,7 @@ function initialSpaces(): SpaceNode {
     ]),
   ];
   return {
-    name: 'Alex',
+    name: 'Sakim',
     path: HOME,
     kind: 'folder',
     icon: 'user',
@@ -760,27 +759,6 @@ export function createMockApi(): TufanCleanerApi {
       return advice;
     },
 
-    async tipsProfile() {
-      await wait(300, 700);
-      const profile: TipsProfile = {
-        name: 'Beyond Apps',
-        tagline: 'Small, honest apps without ads',
-        currency: 'usd',
-        presets: [5, 10, 25, 50],
-        min: 1,
-        max: 1000,
-        supporterCount: 128,
-      };
-      return profile;
-    },
-
-    async startTip(req) {
-      if (!Number.isFinite(req.amount) || req.amount < 1 || req.amount > 1000) throw new Error('Choose an amount between $1 and $1,000');
-      await wait(500, 900);
-      const url = 'https://beyond-media.ai/tips?creator=beyond-apps';
-      window.open(url, '_blank', 'noopener,noreferrer');
-      return { url };
-    },
 
     async sendFeedback(payload) {
       if (payload.message.trim().length < 3) throw new Error('Please write a few more words');

@@ -1,6 +1,6 @@
 appId: app.tufan-cleaner.desktop
 productName: Tufan Cleaner
-copyright: Copyright © 2026 Sakim Labs
+copyright: Copyright © 2026 Md. Sakim
 directories:
   output: release
   buildResources: build
@@ -17,6 +17,7 @@ publish:
   repo: tufan-cleaner
 
 win:
+  publisherName: Md. Sakim
   icon: tufan-icons/tufan-cleaner-icon-pack/app-icons/tufan-cleaner.ico
   target:
     - nsis
@@ -41,7 +42,8 @@ linux:
     - AppImage
     - deb
   category: Utility
-  maintainer: Md. Sakim <sakimlabs@gmail.com>
+  maintainer: Md. Sakim <snrsakim@gmail.com>
+  vendor: Md. Sakim
 
 appImage:
   artifactName: Tufan-Cleaner-linux-x86_64.${ext}

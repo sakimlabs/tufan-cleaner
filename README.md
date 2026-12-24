@@ -12,7 +12,7 @@ A free, beautiful and honest disk cleaner for **Windows** and **Linux** — no s
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-2ea44f)](#download)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**[Download](https://github.com/sakimlabs/tufan-cleaner/releases/latest)** · **[Feedback](mailto:sakimlabs@gmail.com)**
+**[Download](https://github.com/sakimlabs/tufan-cleaner/releases/latest)** · **[Website](https://sakim.xyz)** · **[Feedback](mailto:snrsakim@gmail.com)**
 
 <img src="docs/screenshot.svg" width="860" alt="Tufan Cleaner — Smart Scan" />
 
@@ -128,11 +128,9 @@ design/          early UI explorations
 
 Pushing to `main` (or a tag like `v1.1.5`) runs the **Build Tufan Cleaner** workflow: Windows builds on `windows-latest`, Linux on `ubuntu-latest`, and everything — installers, AppImage, .deb, `latest.yml`, `latest-linux.yml` and checksums — is attached to a GitHub Release. Installer file names carry no version, so the `releases/latest/download/...` links above always point to the newest build, and installed apps auto-update from the same release.
 
-## Support
+## Feedback
 
-Tufan Cleaner is free. If it helped, you can leave a tip from the **Tip** screen in the app. Payments are handled by Stripe; Tufan Cleaner never sees your card.
-
-Ideas, bugs or a kind word: **sakim.xyz**, or the **Feedback** screen in the app.
+Tufan Cleaner is free and open source. Ideas, bugs or a kind word: **snrsakim@gmail.com**, or use the **Feedback** screen in the app — it opens your email app with the message addressed to the developer.
 
 ## License
 
@@ -144,6 +142,6 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 Made with care, so your computer stays light.
 
-**Developed by Md. Sakim**
+**Developed by Md. Sakim** · [sakim.xyz](https://sakim.xyz) · [github.com/sakimlabs/tufan-cleaner](https://github.com/sakimlabs/tufan-cleaner)
 
 </div>

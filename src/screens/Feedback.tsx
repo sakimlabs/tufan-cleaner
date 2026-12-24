@@ -158,7 +158,7 @@ export default function Feedback() {
 
   return (
     <div className="screen">
-      <ScreenHead title="Tell us anything" sub="Ideas, bugs, or a kind word. Every message is read, and it shapes what comes next." />
+      <ScreenHead title="Tell us anything" sub="Ideas, bugs, or a kind word. Sending opens your email app with the message addressed to the developer." />
 
       <div className="fb-grid">
         {result ? (
@@ -272,8 +272,8 @@ export default function Feedback() {
             </div>
 
             <div className="sp-actions">
-              <CleanButton icon="chat" label="Send" sub={kind === 'bug' ? 'Bug report' : kind === 'love' ? 'Kind words' : 'Idea'} busy={sending} disabled={!canSend} onClick={() => void send()} />
-              {tooShort && <span className="sp-hint">Write at least {MIN_LEN} characters to send.</span>}
+              <CleanButton icon="mail" label="Open email app" sub={kind === 'bug' ? 'Bug report' : kind === 'love' ? 'Kind words' : 'Idea'} busy={sending} disabled={!canSend} onClick={() => void send()} />
+              {tooShort ? <span className="sp-hint">Write at least {MIN_LEN} characters to send.</span> : <span className="sp-hint">Opens your email app addressed to snrsakim@gmail.com — press send there to deliver it.</span>}
             </div>
           </section>
         )}
@@ -299,7 +299,7 @@ export default function Feedback() {
             </li>
             <li>
               <Icon name="mail" />
-              Leave an email if you would like a reply.
+              Feedback opens in your email app, addressed to snrsakim@gmail.com. Leave your email if you would like a reply.
             </li>
           </ul>
         </aside>

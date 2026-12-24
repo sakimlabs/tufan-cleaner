@@ -27,7 +27,6 @@ import { getProtection } from './services/protection';
 import { getSettings, removeCustomProvider, saveCustomProvider, setApiKey, setSettings } from './services/settings';
 import { scanSpaces } from './services/spaces';
 import { listStartup, setStartup } from './services/startup';
-import { createTipCheckout, getTipsProfile } from './services/tips';
 import { trashPaths } from './services/trash';
 import { clearChats, deleteChat, listChats, saveChat } from './services/chatHistory';
 import { checkForUpdates, downloadUpdate, installUpdate, startUpdateChecks } from './services/updater';
@@ -146,12 +145,6 @@ const handlers: Handlers = {
   checkForUpdates: () => checkForUpdates(),
   downloadUpdate: () => downloadUpdate(),
   installUpdate: () => installUpdate(),
-  tipsProfile: () => getTipsProfile(),
-  startTip: async (req) => {
-    const checkout = await createTipCheckout(req);
-    if (isSafeExternal(checkout.url)) await shell.openExternal(checkout.url);
-    return checkout;
-  },
   sendFeedback: (payload) => sendFeedback(payload, systemInfo()),
   openExternal: async (url) => {
     if (isSafeExternal(url)) await shell.openExternal(url);

@@ -220,23 +220,6 @@ export interface AiAdvice {
   provider: AiProvider;
 }
 
-export interface TipsProfile {
-  name: string;
-  tagline: string;
-  currency: string;
-  presets: number[];
-  min: number;
-  max: number;
-  supporterCount: number;
-}
-
-export interface TipRequest {
-  amount: number;
-  monthly: boolean;
-  name?: string;
-  message?: string;
-}
-
 export interface FeedbackPayload {
   kind: 'idea' | 'bug' | 'love';
   message: string;
@@ -297,8 +280,6 @@ export interface TufanCleanerApi {
   downloadUpdate(): Promise<void>;
   /** quit and install a downloaded update (Windows/AppImage); on .deb opens the downloaded package */
   installUpdate(): Promise<void>;
-  tipsProfile(): Promise<TipsProfile>;
-  startTip(req: TipRequest): Promise<{ url: string }>;
   sendFeedback(payload: FeedbackPayload): Promise<FeedbackResult>;
   openExternal(url: string): Promise<void>;
   onProgress(cb: (p: ScanProgress) => void): () => void;
@@ -309,7 +290,7 @@ export interface TufanCleanerApi {
 export const API_METHODS = [
   'system', 'disk', 'disks', 'fileIcons', 'scanJunk', 'cleanJunk', 'scanSpaces', 'scanLargeFiles', 'scanDuplicates', 'trashPaths',
   'revealPath', 'startupItems', 'setStartupItem', 'installedApps', 'uninstallApp', 'protection', 'getSettings',
-  'setSettings', 'setApiKey', 'testCustomProvider', 'fetchCustomModels', 'saveCustomProvider', 'removeCustomProvider', 'askAi', 'chatCustom', 'listChats', 'saveChat', 'deleteChat', 'clearChats', 'checkForUpdates', 'downloadUpdate', 'installUpdate', 'tipsProfile', 'startTip', 'sendFeedback', 'openExternal',
+  'setSettings', 'setApiKey', 'testCustomProvider', 'fetchCustomModels', 'saveCustomProvider', 'removeCustomProvider', 'askAi', 'chatCustom', 'listChats', 'saveChat', 'deleteChat', 'clearChats', 'checkForUpdates', 'downloadUpdate', 'installUpdate', 'sendFeedback', 'openExternal',
 ] as const satisfies readonly Exclude<keyof TufanCleanerApi, 'onProgress' | 'onUpdate'>[];
 
 export type ApiMethod = (typeof API_METHODS)[number];

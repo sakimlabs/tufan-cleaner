@@ -2,7 +2,7 @@
 
 Brand: Tufan Cleaner  
 Author: Md. Sakim  
-Publisher: Sakim Labs  
+Publisher: Md. Sakim  
 Palette: Navy, cyan and electric blue
 
 ## Contents

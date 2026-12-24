@@ -3,7 +3,15 @@
   "productName": "Tufan Cleaner",
   "version": "1.1.5",
   "description": "A stylish, safe PC cleaner for Windows and Linux only",
-  "author": "Md. Sakim <sakimlabs@gmail.com>",
+  "author": "Md. Sakim <snrsakim@gmail.com>",
+  "homepage": "https://sakim.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sakimlabs/tufan-cleaner.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sakimlabs/tufan-cleaner/issues"
+  },
   "license": "MIT",
   "private": true,
   "main": "dist-electron/main.js",

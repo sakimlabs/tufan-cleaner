@@ -17,7 +17,8 @@ publish:
   repo: tufan-cleaner
 
 win:
-  publisherName: Md. Sakim
+  signtoolOptions:
+    publisherName: Md. Sakim
   icon: tufan-icons/tufan-cleaner-icon-pack/app-icons/tufan-cleaner.ico
   target:
     - nsis

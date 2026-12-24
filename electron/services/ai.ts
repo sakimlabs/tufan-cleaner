@@ -1,8 +1,9 @@
 import os from 'node:os';
-import type { AiAdvice, AiContext, AiProvider } from '../../shared/types';
+import type { AiAdvice, AiContext, AiProvider, ChatAttachment, ChatMessageInput, CustomChatResult } from '../../shared/types';
 import { askClaude } from './aiProviders/claude';
+import { askCustom, chatWithCustom } from './aiProviders/custom';
 import { askOpenAi } from './aiProviders/openai';
-import { getApiKey, getSettings } from './settings';
+import { getApiKey, getCustomProvider, getSettings } from './settings';
 
 /** What every provider receives. Providers return the raw parsed JSON; this module validates it. */
 export interface ProviderRequest {
@@ -151,8 +152,12 @@ export async function askAi(question: string, context: AiContext): Promise<AiAdv
   if (q.length > MAX_QUESTION) throw new Error(`Please keep your question under ${MAX_QUESTION} characters.`);
 
   const { aiProvider } = await getSettings();
-  const apiKey = await getApiKey(aiProvider);
-  if (!apiKey) {
+  const custom = aiProvider === 'custom' ? await getCustomProvider() : null;
+  if (aiProvider === 'custom' && !custom) {
+    throw new Error('Configure your custom provider first — name, base URL, API key and a model.');
+  }
+  const apiKey = custom ? custom.apiKey : await getApiKey(aiProvider);
+  if (!custom && !apiKey) {
     throw new Error(
       aiProvider === 'claude'
         ? 'Add your Claude API key in Settings to use the assistant.'
@@ -170,7 +175,57 @@ export async function askAi(question: string, context: AiContext): Promise<AiAdv
     '</tufan-cleaner_data>',
   ].join('\n');
 
-  const req: ProviderRequest = { apiKey, system: SYSTEM_PROMPT, user };
-  const raw = aiProvider === 'claude' ? await askClaude(req) : await askOpenAi(req);
+  const req: ProviderRequest = { apiKey: apiKey ?? '', system: SYSTEM_PROMPT, user };
+  const raw =
+    aiProvider === 'claude'
+      ? await askClaude(req)
+      : aiProvider === 'chatgpt'
+        ? await askOpenAi(req)
+        : await askCustom(custom!, req);
   return parseAdvice(raw, known, aiProvider);
+}
+
+
+const CHAT_SYSTEM_PROMPT = `You are a helpful AI assistant inside Tufan Cleaner, chatting through the user's own self-hosted provider. Answer clearly and concisely, in the same language as the user. When the user attaches images or files, look at them and answer about their contents.`;
+
+const MAX_CHAT_MESSAGES = 30;
+const MAX_CHAT_TEXT = 8000;
+const MAX_ATTACHMENTS = 5;
+const MAX_IMAGE_DATA_URL = 14 * 1024 * 1024; // ~10 MB image, base64-inflated
+const MAX_FILE_TEXT = 200_000;
+
+function sanitizeAttachment(raw: unknown): ChatAttachment | null {
+  if (!isRecord(raw)) return null;
+  const name = text(raw.name, 200) || 'attachment';
+  const mimeType = text(raw.mimeType, 100);
+  if (typeof raw.dataUrl === 'string' && raw.dataUrl.startsWith('data:image/')) {
+    if (raw.dataUrl.length > MAX_IMAGE_DATA_URL) throw new Error(`"${name}" is too large to send (over 10 MB).`);
+    return { name, mimeType, dataUrl: raw.dataUrl };
+  }
+  if (typeof raw.text === 'string' && raw.text) {
+    return { name, mimeType, text: raw.text.slice(0, MAX_FILE_TEXT) };
+  }
+  return null;
+}
+
+/** Free-form chat with the saved custom provider, including image/file attachments. */
+export async function chatCustom(messages: ChatMessageInput[]): Promise<CustomChatResult> {
+  const custom = await getCustomProvider();
+  if (!custom) throw new Error('Configure your custom provider first — name, base URL, API key and a model.');
+  if (!Array.isArray(messages) || !messages.length) throw new Error('Type a message first.');
+  const clean: ChatMessageInput[] = messages
+    .slice(-MAX_CHAT_MESSAGES)
+    .filter(isRecord)
+    .map((m) => ({
+      role: m.role === 'assistant' ? ('assistant' as const) : ('user' as const),
+      text: typeof m.text === 'string' ? m.text.slice(0, MAX_CHAT_TEXT) : '',
+      attachments: (Array.isArray(m.attachments) ? m.attachments : [])
+        .slice(0, MAX_ATTACHMENTS)
+        .map(sanitizeAttachment)
+        .filter((a): a is ChatAttachment => a !== null),
+    }))
+    .filter((m) => m.text.trim() || m.attachments.length);
+  if (!clean.length || clean[clean.length - 1].role !== 'user') throw new Error('Type a message first.');
+  const answer = await chatWithCustom(custom, CHAT_SYSTEM_PROMPT, clean);
+  return { answer: answer.trim(), provider: 'custom', providerName: custom.name, model: custom.model };
 }

@@ -111,7 +111,7 @@ export function CustomProviderForm({ onSaved }: { onSaved?: () => void }) {
             className="input"
             autoComplete="off"
             spellCheck={false}
-            placeholder="e.g. FreeLLMAPI"
+            placeholder="Name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             aria-label="Custom provider name"

@@ -30,10 +30,10 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   shortcutName: Tufan Cleaner
-  artifactName: Tufan.Cleaner-setup.${ext}
+  artifactName: Tufan-Cleaner-setup.${ext}
 
 portable:
-  artifactName: Tufan.Cleaner-portable.${ext}
+  artifactName: Tufan-Cleaner-portable.${ext}
 
 linux:
   icon: build/icon.png
@@ -44,11 +44,11 @@ linux:
   maintainer: Md. Sakim <sakimlabs@gmail.com>
 
 appImage:
-  artifactName: Tufan.Cleaner-linux-x86_64.${ext}
+  artifactName: Tufan-Cleaner-linux-x86_64.${ext}
 
 deb:
   packageName: tufan-cleaner
-  artifactName: Tufan.Cleaner_amd64.${ext}
+  artifactName: Tufan-Cleaner_amd64.${ext}
   depends:
     - libgtk-3-0
     - libnotify4

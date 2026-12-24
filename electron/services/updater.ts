@@ -82,7 +82,7 @@ async function downloadDeb(): Promise<void> {
   }
   const dir = path.join(app.getPath('userData'), 'updates');
   await fs.promises.mkdir(dir, { recursive: true });
-  const file = path.join(dir, `Tufan.Cleaner-${availableVersion ?? 'update'}_amd64.deb`);
+  const file = path.join(dir, `Tufan-Cleaner-${availableVersion ?? 'update'}_amd64.deb`);
   const res = await fetch(debDownloadUrl, { headers: { 'User-Agent': 'Tufan-Cleaner' } });
   if (!res.ok || !res.body) throw new Error(`Download failed (HTTP ${res.status}).`);
   const total = Number(res.headers.get('content-length') ?? 0);

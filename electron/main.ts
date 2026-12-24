@@ -7,12 +7,15 @@ import {
   API_METHODS,
   channelFor,
   PROGRESS_CHANNEL,
+  UPDATE_CHANNEL,
+  type UpdateEvent,
   type TufanCleanerApi,
   type ScanProgress,
   type SystemInfo,
   type Theme,
 } from '../shared/types';
-import { askAi } from './services/ai';
+import { askAi, chatCustom } from './services/ai';
+import { fetchCustomModels, testCustomProvider } from './services/aiProviders/custom';
 import { listApps, uninstallApp } from './services/apps';
 import { getDisk, listDisks } from './services/disk';
 import { getFileIcons } from './services/icons';
@@ -21,17 +24,20 @@ import { sendFeedback } from './services/feedback';
 import { cleanJunk, scanJunk } from './services/junk';
 import { scanLargeFiles } from './services/largeFiles';
 import { getProtection } from './services/protection';
-import { getSettings, setApiKey, setSettings } from './services/settings';
+import { getSettings, removeCustomProvider, saveCustomProvider, setApiKey, setSettings } from './services/settings';
 import { scanSpaces } from './services/spaces';
 import { listStartup, setStartup } from './services/startup';
 import { createTipCheckout, getTipsProfile } from './services/tips';
 import { trashPaths } from './services/trash';
+import { clearChats, deleteChat, listChats, saveChat } from './services/chatHistory';
+import { checkForUpdates, downloadUpdate, installUpdate, startUpdateChecks } from './services/updater';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const devServer = process.env.VITE_DEV_SERVER_URL;
 let win: BrowserWindow | null = null;
 
 const progress = (p: ScanProgress) => win?.webContents.send(PROGRESS_CHANNEL, p);
+const updateEvent = (e: UpdateEvent) => win?.webContents.send(UPDATE_CHANNEL, e);
 
 // Window chrome per resolved theme: the paper colour behind the page and the Windows caption glyphs.
 const CHROME = {
@@ -99,7 +105,7 @@ function revealablePath(p: unknown): string {
   return path.resolve(abs);
 }
 
-type Handlers = Omit<TufanCleanerApi, 'onProgress'>;
+type Handlers = Omit<TufanCleanerApi, 'onProgress' | 'onUpdate'>;
 
 const handlers: Handlers = {
   system: async () => systemInfo(),
@@ -126,8 +132,20 @@ const handlers: Handlers = {
     applyTheme(next.theme);
     return next;
   },
-  setApiKey: (provider: 'claude' | 'chatgpt', key: string | null) => setApiKey(provider, key),
+  setApiKey: (provider, key) => setApiKey(provider, key),
+  testCustomProvider: (baseUrl, apiKey) => testCustomProvider(baseUrl, apiKey),
+  fetchCustomModels: (baseUrl, apiKey) => fetchCustomModels(baseUrl, apiKey),
+  saveCustomProvider: (input) => saveCustomProvider(input),
+  removeCustomProvider: () => removeCustomProvider(),
   askAi: (question, context) => askAi(question, context),
+  chatCustom: (messages) => chatCustom(messages),
+  listChats: () => listChats(),
+  saveChat: (chat) => saveChat(chat),
+  deleteChat: (id) => deleteChat(id),
+  clearChats: () => clearChats(),
+  checkForUpdates: () => checkForUpdates(),
+  downloadUpdate: () => downloadUpdate(),
+  installUpdate: () => installUpdate(),
   tipsProfile: () => getTipsProfile(),
   startTip: async (req) => {
     const checkout = await createTipCheckout(req);
@@ -210,6 +228,7 @@ if (!app.requestSingleInstanceLock()) {
     nativeTheme.on('updated', syncChrome);
     registerIpc();
     createWindow();
+    startUpdateChecks(updateEvent);
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });

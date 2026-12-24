@@ -38,7 +38,7 @@ portable:
   artifactName: Tufan-Cleaner-portable.${ext}
 
 linux:
-  icon: build/icon.png
+  icon: build/icons
   target:
     - AppImage
     - deb
